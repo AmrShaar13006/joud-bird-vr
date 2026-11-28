@@ -1,0 +1,175 @@
+/* The account screens (phase 3): forms, choices, name cards. Loaded with account-ui.ts, so a
+   guest who only plays never downloads it. Colours and fonts come from mobile.css. */
+/* Fields must take text, selection and the paste menu, unlike the rest of the page. */
+input {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+  touch-action: manipulation;
+}
+.screen.form {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.screen.form form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 360px);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  text-align: start;
+}
+.field label {
+  font: 700 16px var(--font);
+}
+.field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 2px solid rgba(248, 232, 200, 0.7);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--cream);
+  /* 16 px or more, or iPhones zoom into the field. */
+  font: 600 17px var(--font);
+  text-align: left;
+}
+.field input:focus {
+  outline: none;
+  border-color: var(--butter);
+}
+.field input::placeholder {
+  color: rgba(248, 232, 200, 0.45);
+}
+.pass {
+  display: flex;
+  gap: 6px;
+  direction: ltr;
+}
+.pass input {
+  flex: 1;
+  min-width: 0;
+}
+button.show {
+  min-width: 68px;
+  border: 2px solid rgba(248, 232, 200, 0.7);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--cream);
+  font: 700 15px var(--font);
+}
+.err {
+  margin: 0;
+  min-height: 1.2em;
+  color: #ffd3bd;
+  font: 700 15px var(--font);
+  text-align: start;
+}
+p.err {
+  text-align: center;
+}
+.note {
+  margin: 0;
+  max-width: 360px;
+  font: 500 15px/1.55 var(--font);
+  opacity: 0.94;
+}
+.note.mono {
+  direction: ltr;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+details.note {
+  text-align: start;
+}
+details.note summary {
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+details.note p {
+  margin: 6px 0;
+}
+button.link {
+  min-height: 40px;
+  border: 0;
+  background: none;
+  color: var(--butter);
+  font: 700 16px var(--font);
+  text-decoration: underline;
+}
+button.primary.danger {
+  background: #a8240e;
+}
+button.ghost.danger {
+  border-color: #ffb3a0;
+  color: #ffd3bd;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: min(100%, 360px);
+}
+.choices button {
+  flex: 1 1 0;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 2px solid var(--cream);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--cream);
+  font: 700 16px var(--font);
+}
+.choices.wide button {
+  flex: 1 1 40%;
+}
+.choices button[aria-pressed='true'] {
+  border-color: var(--butter);
+  background: var(--butter);
+  color: var(--deep-green);
+}
+.cards {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 320px);
+  margin: 4px 0;
+}
+.cards .card {
+  min-height: 64px;
+  border: 2px solid var(--butter);
+  border-radius: 16px;
+  background: rgba(248, 232, 136, 0.12);
+  color: var(--cream);
+  font: 800 24px var(--font);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 300px);
+}
+.warn {
+  margin: 0;
+  max-width: 360px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(232, 72, 24, 0.28);
+  font: 600 15px/1.55 var(--font);
+}
+.warn p {
+  margin: 0 0 8px;
+}
+/* The club's address inside Arabic text: one piece, left to right, never broken at the dash. */
+.email {
+  color: var(--butter);
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
