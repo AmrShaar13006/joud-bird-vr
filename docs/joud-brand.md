@@ -27,11 +27,51 @@ Tone: warm Saudi colloquial (اللي، يسوي، مو), short, hopeful, never 
 are used sparingly ("!!" only on the bold poster).
 
 ## Colour
+
+### Official palette (JOUD_BRANDING_2026.ai p.9)
+Source: `docs/brand/JOUD_BRANDING_2026.ai` (local only, 152 MB, never committed), page 9. That
+file is the design base for all UI, ahead of this sheet and the print file. **For UI work these
+ten swatches replace the sampled campaign table further down.** The mascot colours and the
+colours in the game world's code stay as they are.
+
+| Swatch | Hex | UI role |
+|---|---|---|
+| Cream | #F5EEE7 | Light screen ground, text on dark fields, sticker keyline |
+| Peach | #EDCAB2 | Input fills, quiet cards, disabled states |
+| Yellow | #F8EA9B | Main colour field (home, results panels) |
+| Red | #C45435 | Accent fields; cream text on it only at 24 px and up |
+| Orange | #D18C62 | Decoration and illustrations only, no text |
+| Brown | #6E3219 | Body and error text on light grounds, flat offset shadow |
+| Rose | #BA7984 | Decoration only, no text |
+| Blue | #709BE3 | Decoration and the guest badge outline, no text on it |
+| Green | #648A64 | Illustration grounds, no text on it |
+| Dark green | #33582F | Primary button, dark fields, headlines on light grounds |
+
+Text pairs (WCAG contrast: body text at least 4.5:1, headlines of 24 px or more at least 3:1):
+
+| Text on ground | Ratio | Use |
+|---|---|---|
+| Cream on dark green | 7.09 | Any size |
+| Cream on brown | 8.56 | Any size |
+| Cream on red | 3.91 | Headlines of 24 px or more only |
+| Dark green on yellow | 6.69 | Any size |
+| Dark green on cream | 7.09 | Any size |
+| Dark green on peach | 5.31 | Any size |
+| Brown on yellow | 8.08 | Any size |
+| Brown on cream | 8.56 | Any size |
+| Brown on peach | 6.42 | Any size |
+
+Not used for text: red on cream (3.91, so error messages are brown text with a red marker),
+and cream on green (3.41), blue (2.44), orange (2.39) or rose (2.97). Touch targets are at
+least 44 px.
+
+### Earlier sources
 Mascot colours (exact, from `docs/joud-brief.json`): body #FCF1EA · vest #FCE3C6 · green #248F59 ·
 dark green #005D2A · pink #E46A85 · yellow #FFE672 · peach #FFC59B · orange trim #FE7A45 ·
 buttons #91250F · glasses #555655.
 
-Campaign artwork colours (sampled from pages 8–16, approximate ±8 per channel):
+Campaign artwork colours (sampled from the print file, pages 8–16, approximate ±8 per channel;
+replaced for UI work by the official palette above):
 | Role | Hex |
 |---|---|
 | Butter yellow (most used background) | #F8E888 |

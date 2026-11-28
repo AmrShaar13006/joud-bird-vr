@@ -50,3 +50,10 @@ pids/
 # Playwright output (npm run test:determinism)
 test-results/
 playwright-report/
+
+# Joud brand source files: licensed artwork, local only (the .ai is 152 MB)
+docs/brand/*.ai
+docs/brand/*.pdf
+docs/brand/pages/
+docs/brand/pages-2026/
+docs/brand/extract-2026/
