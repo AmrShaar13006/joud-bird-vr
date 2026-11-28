@@ -6,11 +6,12 @@
 // A module of its own, not part of view.ts, because the viewer cannot import from the play/
 // entry's chunk (see model-gate.ts): model-gate.ts imports this module and hands it to the viewer.
 
-import { Color, Float32BufferAttribute, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshBasicMaterial, type Object3D, PlaneGeometry } from 'three';
 import { BRAND, buildFlowerStrip } from '../scene/scenery';
 import {
   buildFacade,
   buildPlazaRow,
+  FACADE_H,
   FAR_METRE,
   FAR_PARALLAX,
   FAR_TILE_M,
@@ -24,17 +25,46 @@ import {
 /** Ground and flowers visible under the lane. */
 const GROUND_MARGIN = 0.22;
 
-/** Vertical gradient plane (sky). */
-function gradientPlane(w: number, h: number, top: Color, bottom: Color): Mesh {
-  const g = new PlaneGeometry(w, h, 1, 1);
+/** Lane units of solid butter above the façade's roof line, then of fade to the blue. */
+const SKY_BAND = 0.02;
+const SKY_BAND_FADE = 0.01;
+
+/**
+ * The sky as one mesh: a vertical gradient through `stops` (lane y, bottom to top), each a row
+ * of two vertices, so it is one draw call however many stops it has.
+ */
+function gradientPlane(w: number, stops: { y: number; c: Color }[]): Mesh {
+  const pos: number[] = [];
   const col: number[] = [];
-  const pos = g.getAttribute('position');
-  for (let i = 0; i < pos.count; i++) {
-    const c = pos.getY(i) > 0 ? top : bottom;
-    col.push(c.r, c.g, c.b);
-  }
+  const index: number[] = [];
+  stops.forEach(({ y, c }, i) => {
+    pos.push(-w / 2, y, 0, w / 2, y, 0);
+    col.push(c.r, c.g, c.b, c.r, c.g, c.b);
+    if (i > 0) index.push(2 * i - 2, 2 * i - 1, 2 * i + 1, 2 * i - 2, 2 * i + 1, 2 * i);
+  });
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new Float32BufferAttribute(col, 3));
+  g.setIndex(index);
   return new Mesh(g, new MeshBasicMaterial({ vertexColors: true }));
+}
+
+/**
+ * The sky's stops for a lane `laneH` tall (backdrop.ts skyColors): the warm bottom tone behind
+ * the façade, a thin butter band on its roof line, then blue up to the lane's roof.
+ */
+function skyStops(laneH: number): { y: number; c: Color }[] {
+  const { top, horizon, band, bottom } = skyColors();
+  const half = (laneH + 0.02) / 2;
+  const roof = -laneH / 2 + FACADE_H * FAR_METRE;
+  return [
+    { y: -half, c: bottom },
+    { y: roof - 0.02, c: bottom },
+    { y: roof, c: band },
+    { y: roof + SKY_BAND, c: band },
+    { y: roof + SKY_BAND + SKY_BAND_FADE, c: horizon },
+    { y: half, c: top },
+  ];
 }
 
 /** The colour around the lane's sky (the scene background). */
@@ -54,8 +84,7 @@ export interface GameBackdrop {
  * with the model viewer (`?debug=1&rig=1&model=v2&bg=game`), which draws Joud in front of it.
  */
 export function addGameBackdrop(parent: Object3D, laneH: number, scenery: boolean): GameBackdrop {
-  const { top, bottom } = skyColors();
-  const sky = gradientPlane(8, laneH + 0.02, top, bottom);
+  const sky = gradientPlane(8, skyStops(laneH));
   sky.position.z = -2;
   parent.add(sky);
 

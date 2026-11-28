@@ -87,9 +87,10 @@ Safari, Node and Deno (the runtime of Supabase Edge Functions).
     flat magenta in the same frame, for cutting the bird out. After `npm run build`,
     `node scripts/run-ts.mjs scripts/model-tests.ts` (needs `ffmpeg`) writes the test sheets of
     28 Nov 2026 to `docs/screens/model-v2/tests/`: background and outline contrast, size, turn,
-    and test 4, the backdrop pushed back (Joud's outline at three scrolls, and the box edges in
-    autoplayed game frames). `backdrop --before=<dist dir>` puts another build's pictures beside
-    this one's.
+    and test 4, the backdrop pushed back (Joud's outline at four places, at every lane height
+    3 px apart in the top, sky strip, façade and booth zones, at three scrolls, and the box edges
+    in autoplayed game frames). `backdrop --before=<dist dir>` puts another build's pictures
+    beside this one's.
   - The clip rules (fades, fast taps, when glide turns to fall) live in `src/mobile/joud-clips.ts`,
     shared by the viewer's tap demo and the game's `?model=v2` bird.
   - The model is built by `tools/blender/build_joud.py`, with the clips' numbers in
@@ -118,9 +119,15 @@ Everything here is render-only: `src/core` is untouched, so it never changes a r
     (4.8 m trunks, 10 fronds) at the measured spacing, and decorative string lights.
   - **Scale:** 1 m = 0.075 (far) or 0.085 (near) lane units.
   - **Colour:** faded towards cream, so obstacles stay the most saturated thing on screen, then
-    pushed back into the sky's blue (`FAR_RECEDE` 55 % and 5 % darker, `NEAR_RECEDE` 40 %), so
-    Joud's cream edges stay clear in front of the façade and the booths (28 Nov 2026: at most
-    4.4 % of his outline lost, was 31.9 %; test 4 in `scripts/model-tests.ts`).
+    pushed back into the sky's blue (`FAR_RECEDE` 65 % and 5 % darker, `NEAR_RECEDE` 40 %, cream
+    counters and green headers 60 %, butter signs and bulbs only 20 % so they stay warm). Blue,
+    because Joud has none; darkening a light colour moves it toward his shaded cream instead.
+  - **Sky** (`game-backdrop.ts`, one mesh): light blue at the top, a lighter blue in the strip
+    above the façade, a thin butter band on the roof line (`FACADE_H`), and the warm tone below
+    it, behind the façade. A sky that fades to butter is grey cream halfway up, Joud's colour.
+  - **Result** (28 Nov 2026, test 4 in `scripts/model-tests.ts`): Joud loses at most 5 % of his
+    outline in every pose at every lane height (worst 4.7 %; was 22 % in the sky strip), and the
+    weakest 5 % of the box edges are clearer than before in every zone.
   - **Parallax:** the layers move with the obstacles at 0.15× and 0.4× and wrap per tile.
 - **Campaign box faces** (`box-art.ts`): one canvas atlas of 4 × 4 tiles in the face's shape.
   - **Tiles:**
