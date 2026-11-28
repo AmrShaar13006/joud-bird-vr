@@ -40,12 +40,30 @@ const SHOTS = [
 
 export type ModelWindow = Window & { __joudModel?: ModelApi };
 
-/** `outDir`: another build to serve (model-tests.ts's "before" pictures), on its own port. */
+/**
+ * `outDir`: another build to serve (model-tests.ts's "before" pictures), on its own port.
+ * kill() stops vite too: npx runs it as a child, which outlived npx and kept the port, so a later
+ * run on that port got the old build without an error (found 28 Nov 2026).
+ */
 export function startServer(port = PORT, outDir?: string): ChildProcess {
-  return spawn('npx', ['vite', 'preview', '--port', String(port), '--strictPort', ...(outDir ? ['--outDir', outDir] : [])], {
+  const win = process.platform === 'win32';
+  const child = spawn('npx', ['vite', 'preview', '--port', String(port), '--strictPort', ...(outDir ? ['--outDir', outDir] : [])], {
     stdio: 'ignore',
-    shell: process.platform === 'win32',
+    shell: win,
+    detached: !win, // its own process group, so kill() reaches vite as well
   });
+  if (!win) {
+    const killOne = child.kill.bind(child);
+    child.kill = (signal?: NodeJS.Signals | number): boolean => {
+      try {
+        process.kill(-child.pid!, signal ?? 'SIGTERM');
+        return true;
+      } catch {
+        return killOne(signal);
+      }
+    };
+  }
+  return child;
 }
 
 export function launch(): Promise<Browser> {

@@ -6,8 +6,9 @@
 //                  outline each background swallows
 //   2. size        the key poses at birdScale 1.0, 1.15 and 1.3, at the top, middle and bottom
 //   3. turn        the glide and the flap with the bird turned -55 (bird.ts), -45 and -40 degrees
-//   4. backdrop    the same outline measure, turned -45, at three places along the façade and the
-//                  booths; and the obstacles' edges against the backdrop in autoplayed game frames.
+//   4. backdrop    the same outline measure, turned -45, at the top, in the sky strip above the
+//                  façade, on the façade and on the booths, and at every height of the lane (3 px
+//                  apart); and the obstacles' edges against the backdrop in autoplayed game frames.
 //                  With --before=<dist dir>, another build's pictures and numbers beside these.
 // Usage: npm run build && node scripts/run-ts.mjs scripts/model-tests.ts   (only some: ... background turn)
 // Needs Playwright's Chromium (or MODEL_CHROMIUM, as model:shots) and ffmpeg on the PATH (as model:anim).
@@ -27,6 +28,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { Browser, Page } from '@playwright/test';
 import { MOBILE1 } from '../src/core/ruleset';
+import { FACADE_H, FAR_METRE } from '../src/mobile/backdrop';
 import { laneFrame } from '../src/mobile/game-backdrop';
 import type { ModelApi, Pose } from '../src/mobile/model-view';
 import { launch, type ModelWindow, OUT, openViewer, PORT, startServer } from './model-shots';
@@ -57,7 +59,7 @@ interface Shot {
   pose: Pose;
   t: number;
 }
-const KEY_POSES: Shot[] = [
+export const KEY_POSES: Shot[] = [
   { label: 'idle', pose: 'idle', t: 0.5 },
   { label: 'flap, raised', pose: 'flap', t: 2 / 24 },
   { label: 'flap, downstroke', pose: 'flap', t: 5 / 24 },
@@ -99,7 +101,7 @@ function rootOn(w: number, h: number, laneY: number): [number, number] {
   const px = w / (2 * f.halfW);
   return [w / 2 + GAME.birdX * px, h / 2 - (laneY - f.cy) * px];
 }
-const rootPx = (laneY: number): [number, number] => rootOn(W, H, laneY);
+export const rootPx = (laneY: number): [number, number] => rootOn(W, H, laneY);
 /**
  * Large views close in on the root, which a phone's screen has 59 px to its right: they are
  * rendered on a wider screen (the game camera's frame for it, the same lane height).
@@ -107,7 +109,7 @@ const rootPx = (laneY: number): [number, number] => rootOn(W, H, laneY);
 const WIDE = 1000;
 
 /** A w x h box around the bird's root at (rx, ry), kept on the screen. */
-function boxAt([rx, ry]: [number, number], w: number, h: number, screenW = W): Box {
+export function boxAt([rx, ry]: [number, number], w: number, h: number, screenW = W): Box {
   const x = Math.round(Math.max(0, Math.min(screenW - w, rx - w / 2)));
   const y = Math.round(Math.max(0, Math.min(H - h, ry - h * 0.6)));
   return { x, y, w, h };
@@ -170,7 +172,7 @@ interface Outline {
 }
 
 /** `key`: the bird on KEY; `back`: the same box without the bird (or one flat colour). */
-function measure(key: Buffer, back: Buffer | number[], w: number, h: number): Outline {
+export function measure(key: Buffer, back: Buffer | number[], w: number, h: number): Outline {
   const n = w * h;
   const bird = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
@@ -483,6 +485,15 @@ async function testTurn(browser: Browser, page: Page, wide: Page): Promise<void>
 // served on BEFORE_PORT). Then the obstacles in the game itself (autoplay, effects off, one seed,
 // the clock stopped): how clearly each column's sides and gap ends stand out from what is behind.
 const TEST4_TURN = -45;
+/** The façade's roof line (lane y): the sky strip starts here. */
+const ROOF = -GAME.laneH / 2 + FACADE_H * FAR_METRE;
+/** Where test 4 shows the bird (lane y), one place in each zone of the backdrop. */
+const T4_Y = { top: 0.7, 'sky strip': 0.25, façade: 0, booths: -0.7 } as const;
+type T4Place = keyof typeof T4_Y;
+const T4_PLACES = Object.keys(T4_Y) as T4Place[];
+/** The zones by the hitbox centre's lane y: booths (and their signs), façade, the sky strip just above it, the top. */
+const ZONE_TOP = { booths: -GAME.laneH / 2 + 3.42 * 0.085, façade: ROOF, 'sky strip': 0.45, top: Infinity } as const;
+const zoneAt = (y: number): T4Place => (T4_PLACES.slice().reverse().find((z) => y < ZONE_TOP[z]) as T4Place) ?? 'top';
 /** Lane units the obstacles have moved: 0 is the backdrop with effects off, 6 and 12 two more places. */
 const SCROLLS = [0, 6, 12];
 const BEFORE_PORT = 4184;
@@ -509,39 +520,121 @@ const num = (m: { lost: number; weak: number; median: number; pixels: number }):
 });
 const note = (n: Num): string => `lost ${n.lostPct.toFixed(0)} %, weak ${n.weakPct.toFixed(0)} %, median ΔE ${n.medianDeltaE.toFixed(0)}`;
 
-/** Joud's outline on the backdrop: numbers at every scroll, pictures and maps at scroll 0. */
-async function birdOnBackdrop(page: Page): Promise<{ n: Record<string, Record<Place, Record<number, Num>>>; shots: Record<string, Record<Place, Cell>>; maps: Record<string, Record<Place, Cell>> }> {
+/** The backdrop without the bird: it flies at the bottom for the upper half, at the top for the lower half. */
+async function backdropOnly(page: Page, scroll: number, base: SetOptions): Promise<{ hi: string; lo: string }> {
+  return {
+    hi: await capture(page, { ...base, bg: 'game', pose: 'glide', laneY: -0.86, scroll }, 0.5),
+    lo: await capture(page, { ...base, bg: 'game', pose: 'glide', laneY: 0.86, scroll }, 0.5),
+  };
+}
+
+type Scan = Record<string, number>; // lane y (3 decimals) -> worst lost % over the poses and scrolls
+
+/** Joud's outline on the backdrop: numbers at every scroll, pictures and maps at scroll 0, and the scan. */
+async function birdOnBackdrop(page: Page): Promise<{
+  n: Record<string, Record<T4Place, Record<number, Num>>>;
+  shots: Record<string, Record<T4Place, Cell>>;
+  maps: Record<string, Record<T4Place, Cell>>;
+  scan: Scan;
+  screen: Buffer;
+}> {
   const cw = 150;
   const ch = 140;
   const MAP_W = 84;
   const MAP_H = 76;
   const base = { ...common(), turn: TEST4_TURN };
-  const n: Record<string, Record<Place, Record<number, Num>>> = {};
-  const shots: Record<string, Record<Place, Cell>> = {};
-  const maps: Record<string, Record<Place, Cell>> = {};
+  const n: Record<string, Record<T4Place, Record<number, Num>>> = {};
+  const shots: Record<string, Record<T4Place, Cell>> = {};
+  const maps: Record<string, Record<T4Place, Cell>> = {};
+  // the scan: one cut-out per pose at lane y 0, moved by whole CSS px over the backdrop
+  const keys = new Map<string, string>();
+  for (const s of KEY_POSES) keys.set(s.label, await capture(page, { ...base, bg: 'key', pose: s.pose, laneY: 0, scroll: 0 }, s.t));
+  const step = 3 / LANE_PX;
+  const reach = GAME.laneH / 2 - GAME.birdRadius;
+  const heights: number[] = [];
+  for (let k = -Math.floor(reach / step); k * step <= reach; k++) heights.push(k * step);
+  const b0 = boxAt(rootPx(0), cw, ch);
+  const scan: Scan = {};
   for (const sc of SCROLLS) {
-    const backs = new Map<Place, string>();
-    for (const p of PLACES) backs.set(p, await capture(page, { ...base, bg: 'game', pose: 'glide', laneY: LANE_Y[p] >= 0 ? -0.86 : 0.86, scroll: sc }, 0.5));
+    const backs = await backdropOnly(page, sc, base);
+    const backOf = (y: number) => (y >= 0 ? backs.hi : backs.lo);
+    for (const y of heights) {
+      const b = boxAt(rootPx(y), cw, ch);
+      const shift = Math.round(rootPx(y)[1] - rootPx(0)[1]);
+      const kb = { ...b, y: b.y - shift }; // the cut-out's box, where the bird sits as in b (b may be held on the screen)
+      const back = cropRaw(backOf(y), b);
+      const k = y.toFixed(3);
+      for (const s of KEY_POSES) scan[k] = Math.max(scan[k] ?? 0, +(measure(cropRaw(keys.get(s.label)!, kb), back, cw * DPR, ch * DPR).lost * 100).toFixed(1));
+    }
     for (const s of KEY_POSES) {
-      n[s.label] ??= {} as Record<Place, Record<number, Num>>;
-      shots[s.label] ??= {} as Record<Place, Cell>;
-      maps[s.label] ??= {} as Record<Place, Cell>;
-      for (const p of PLACES) {
-        const b = boxAt(rootPx(LANE_Y[p]), cw, ch);
-        const key = await capture(page, { ...base, bg: 'key', pose: s.pose, laneY: LANE_Y[p], scroll: sc }, s.t);
-        const m = measure(cropRaw(key, b), cropRaw(backs.get(p)!, b), cw * DPR, ch * DPR);
+      n[s.label] ??= {} as Record<T4Place, Record<number, Num>>;
+      shots[s.label] ??= {} as Record<T4Place, Cell>;
+      maps[s.label] ??= {} as Record<T4Place, Cell>;
+      for (const p of T4_PLACES) {
+        const y = T4_Y[p];
+        const b = boxAt(rootPx(y), cw, ch);
+        const key = await capture(page, { ...base, bg: 'key', pose: s.pose, laneY: y, scroll: sc }, s.t);
+        const m = measure(cropRaw(key, b), cropRaw(backOf(y), b), cw * DPR, ch * DPR);
         (n[s.label][p] ??= {})[sc] = num(m);
         if (sc !== SCROLLS[0]) continue;
-        const shown = await capture(page, { ...base, bg: 'game', pose: s.pose, laneY: LANE_Y[p], scroll: sc }, s.t);
+        const shown = await capture(page, { ...base, bg: 'game', pose: s.pose, laneY: y, scroll: sc }, s.t);
         shots[s.label][p] = { label: p, png: cropPng(shown, b), w: cw, h: ch, note: note(num(m)) };
-        const [rx, ry] = rootPx(LANE_Y[p]);
+        const [rx, ry] = rootPx(y);
         const part: Box = { x: Math.max(0, Math.min(cw - MAP_W, Math.round(rx - b.x - MAP_W / 2))), y: Math.max(0, Math.min(ch - MAP_H, Math.round(ry - b.y - MAP_H * 0.62))), w: MAP_W, h: MAP_H };
         maps[s.label][p] = { label: p, png: rawToPng(m.map, cw * DPR, ch * DPR, part), w: MAP_W * 4, h: MAP_H * 4 };
       }
     }
   }
+  // the whole phone screen at scroll 0, the bird gliding in the sky strip
+  const full = await capture(page, { ...base, bg: 'game', pose: 'glide', laneY: T4_Y['sky strip'], scroll: 0 }, 0.5);
+  const screen = cropPng(full, { x: 0, y: 0, w: W, h: H });
   await page.evaluate(() => (window as ModelWindow).__joudModel!.set({ scroll: 0 }));
-  return { n, shots, maps };
+  return { n, shots, maps, scan, screen };
+}
+
+/** The worst of a scan in each zone: lost %, and the lane y where it is. */
+const scanZones = (scan: Scan): Record<T4Place, { lostPct: number; laneY: number }> => {
+  const out = Object.fromEntries(T4_PLACES.map((z) => [z, { lostPct: 0, laneY: NaN }])) as Record<T4Place, { lostPct: number; laneY: number }>;
+  for (const [k, v] of Object.entries(scan)) {
+    const z = zoneAt(Number(k));
+    if (v > out[z].lostPct || Number.isNaN(out[z].laneY)) out[z] = { lostPct: v, laneY: Number(k) };
+  }
+  return out;
+};
+
+/**
+ * The phone's screen with the zones marked (the sky strip outlined), and beside the screens a chart
+ * of the scan on the same vertical scale: lost % at every height of the hitbox centre.
+ */
+function scanFigure(builds: readonly ('before' | 'after')[], screens: Record<string, Buffer>, scans: Record<string, Scan>): string {
+  const sy = (y: number) => rootPx(y)[1];
+  const strip = `<rect x="1" y="${sy(ZONE_TOP['sky strip'])}" width="${W - 2}" height="${sy(ROOF) - sy(ZONE_TOP['sky strip'])}" fill="none" stroke="#d0021b" stroke-width="2" stroke-dasharray="6 4"/>` +
+    `<text x="6" y="${sy(ZONE_TOP['sky strip']) + 16}" font-size="13" font-weight="600" fill="#d0021b">sky strip</text>`;
+  const shot = (b: string) =>
+    `<div style="display:inline-block;vertical-align:top;margin-right:10px"><div style="font-weight:600;margin:2px 0">${b}</div>` +
+    `<div style="position:relative;width:${W}px;height:${H}px"><img src="data:image/png;base64,${screens[b].toString('base64')}" width="${W}" height="${H}" style="display:block">` +
+    `<svg width="${W}" height="${H}" style="position:absolute;left:0;top:0">${strip}</svg></div></div>`;
+  const CW = 330;
+  const MAX = 25;
+  const x = (pct: number) => 40 + (Math.min(MAX, pct) / MAX) * (CW - 80);
+  const zoneBands = T4_PLACES.map((z, i) => {
+    const lo = i + 1 < T4_PLACES.length ? ZONE_TOP[T4_PLACES[i + 1]] : -GAME.laneH / 2;
+    const hi = Math.min(ZONE_TOP[z], GAME.laneH / 2);
+    const fill = z === 'sky strip' ? '#fde2e4' : i % 2 ? '#f2f2f2' : '#fafafa';
+    return `<rect x="40" y="${sy(hi)}" width="${CW - 80}" height="${sy(lo) - sy(hi)}" fill="${fill}"/><text x="${CW - 44}" y="${(sy(hi) + sy(lo)) / 2}" font-size="11" text-anchor="end" fill="#555">${z}</text>`;
+  }).join('');
+  const colours = { before: '#888', after: '#1a7f37' } as const;
+  const lines = builds.map((b) => {
+    const pts = Object.entries(scans[b]).map(([k, v]) => [Number(k), v] as const).sort((p, q) => q[0] - p[0]);
+    return `<polyline fill="none" stroke="${colours[b]}" stroke-width="1.6" points="${pts.map(([y, v]) => `${x(v).toFixed(1)},${sy(y).toFixed(1)}`).join(' ')}"/>`;
+  }).join('');
+  const ticks = [0, 5, 10, 15, 20, 25].map((t) => `<line x1="${x(t)}" x2="${x(t)}" y1="${sy(GAME.laneH / 2)}" y2="${sy(-GAME.laneH / 2)}" stroke="${t === 5 ? '#d0021b' : '#ddd'}" stroke-width="1" ${t === 5 ? 'stroke-dasharray="4 3"' : ''}/><text x="${x(t)}" y="${sy(-GAME.laneH / 2) + 14}" font-size="11" text-anchor="middle">${t}${t === 25 ? '+' : ''} %</text>`).join('');
+  const ly = (i: number) => sy(0.8) + i * 16; // inside the top zone, clear of the 5 % label
+  const legend = builds.map((b, i) => `<line x1="${x(10)}" x2="${x(10) + 20}" y1="${ly(i)}" y2="${ly(i)}" stroke="${colours[b]}" stroke-width="2"/><text x="${x(10) + 26}" y="${ly(i) + 4}" font-size="12">${b}</text>`).join('');
+  const chart =
+    `<div style="display:inline-block;vertical-align:top"><div style="font-weight:600;margin:2px 0">outline lost at each height (worst pose and scroll)</div>` +
+    `<svg width="${CW}" height="${H}">${zoneBands}${ticks}${lines}${legend}<text x="${x(5) + 4}" y="${sy(GAME.laneH / 2) + 12}" font-size="11" fill="#d0021b">target 5 %</text></svg></div>`;
+  return `<h3 style="margin:14px 0 4px">The whole lane at phone size (1x), scroll 0, the bird gliding in the sky strip</h3><div>${builds.map(shot).join('')}${chart}</div>`;
 }
 
 interface Obstacle {
@@ -734,20 +827,25 @@ async function testBackdrop(browser: Browser, after: Page, before: Page | null, 
     }
     boxes[b] = { sky: summary(total.sky), facade: summary(total.facade), booths: summary(total.booths) };
   }
-  const worst = (b: 'before' | 'after', p: Place, pose?: string): Num => {
+  const worst = (b: 'before' | 'after', p: T4Place, pose?: string): Num => {
     const all = Object.entries(bird[b]!.n).filter(([k]) => !pose || k === pose).flatMap(([, v]) => Object.values(v[p]));
     return all.reduce((a, c) => (c.lostPct > a.lostPct ? c : a));
   };
+  const zones = Object.fromEntries(builds.map((b) => [b, scanZones(bird[b]!.scan)]));
   writeFileSync(
     resolve(DIR, 'test4_backdrop.json'),
     `${JSON.stringify(
       {
         note:
           `Joud's outline against the backdrop as in test 1 (CIELAB ΔE 1976, 2x pixels; lost: ΔE < ${LOST}; weak: ${LOST} to ${WEAK}), turned ${TEST4_TURN}°, ` +
-          `at backdrop scroll ${SCROLLS.join(', ')} (lane units). Boxes: the sides and gap ends of every column in ${GAME_FRAMES.length} game frames ` +
+          `at backdrop scroll ${SCROLLS.join(', ')} (lane units), at lane y ${T4_PLACES.map((p) => `${T4_Y[p]} (${p})`).join(', ')}. ` +
+          `scan: the worst lost % over the poses and scrolls with the hitbox centre at every 3 CSS px of the lane; scanWorst: the worst of it in each zone ` +
+          `(booths below lane y ${ZONE_TOP.booths.toFixed(3)}, façade below the roof line ${ROOF.toFixed(3)}, sky strip below ${ZONE_TOP['sky strip']}, top above). Boxes: the sides and gap ends of every column in ${GAME_FRAMES.length} game frames ` +
           `(autoplay, effects off, seeds ${GAME_FRAMES.map((f) => f.seed).join(', ')}, ${GAME_FRAMES[0].ms} ms), by what is behind them: booths (lane y < ${BAND_TOP.booths.toFixed(3)}), façade and palms (< ${BAND_TOP.facade.toFixed(3)}), sky.`,
         bird: Object.fromEntries(builds.map((b) => [b, bird[b]!.n])),
-        worstPerPlace: Object.fromEntries(builds.map((b) => [b, Object.fromEntries(PLACES.map((p) => [p, worst(b, p)]))])),
+        worstPerPlace: Object.fromEntries(builds.map((b) => [b, Object.fromEntries(T4_PLACES.map((p) => [p, worst(b, p)]))])),
+        scanWorst: zones,
+        scan: Object.fromEntries(builds.map((b) => [b, bird[b]!.scan])),
         boxes,
       },
       null,
@@ -755,19 +853,27 @@ async function testBackdrop(browser: Browser, after: Page, before: Page | null, 
     )}\n`,
   );
   // sheet 1: the bird, phone size first
-  const cols = PLACES.flatMap((p) => builds.map((b) => `${p}, ${b}`));
-  const phone = KEY_POSES.map((s) => ({ label: s.label, cells: PLACES.flatMap((p) => builds.map((b) => bird[b]!.shots[s.label][p])) }));
-  const mapRows = KEY_POSES.map((s) => ({ label: s.label, cells: PLACES.flatMap((p) => builds.map((b) => bird[b]!.maps[s.label][p])) }));
+  const cols = T4_PLACES.flatMap((p) => builds.map((b) => `${p} (lane y ${T4_Y[p]}), ${b}`));
+  const phone = KEY_POSES.map((s) => ({ label: s.label, cells: T4_PLACES.flatMap((p) => builds.map((b) => bird[b]!.shots[s.label][p])) }));
+  const mapRows = KEY_POSES.map((s) => ({ label: s.label, cells: T4_PLACES.flatMap((p) => builds.map((b) => bird[b]!.maps[s.label][p])) }));
   const worstLine = builds
-    .map((b) => `<b>${b}</b>: worst lost over all poses and the ${SCROLLS.length} scrolls: ${PLACES.map((p) => `${p} ${worst(b, p).lostPct.toFixed(1)} %`).join(', ')}`)
+    .map(
+      (b) =>
+        `<b>${b}</b>: worst lost over all poses and the ${SCROLLS.length} scrolls, at every height of the zone: ` +
+        T4_PLACES.map((p) => `${p} <b>${zones[b][p].lostPct.toFixed(1)} %</b> (at lane y ${zones[b][p].laneY.toFixed(2)})`).join(', '),
+    )
     .join('<br>');
+  const screens = Object.fromEntries(builds.map((b) => [b, bird[b]!.screen]));
+  const scans = Object.fromEntries(builds.map((b) => [b, bird[b]!.scan]));
   await writeSheet(
     browser,
     resolve(DIR, 'test4_backdrop.png'),
     'Test 4: Joud on the backdrop, before and after pushing it back',
     `As test 1, on a 390 × 844 phone in the game camera’s frame, turned ${TEST4_TURN}°, leaning ${PRESENT_TILT}°, birdScale 1. ` +
       `Pictures at scroll 0 (the backdrop with effects off); the numbers cover scrolls ${SCROLLS.join(', ')} as well.<br>${worstLine}`,
-    grid('Phone size (1x, 26 px per model unit), scroll 0', cols, phone) + grid('Outline maps (4x): red lost, amber weak, green clear', cols, mapRows),
+    scanFigure(builds, screens, scans) +
+      grid('Phone size (1x, 26 px per model unit), one place in each zone, scroll 0', cols, phone) +
+      grid('Outline maps (4x): red lost, amber weak, green clear', cols, mapRows),
   );
   // sheet 2: the boxes in the game
   const boxNote = (b: 'before' | 'after') =>
