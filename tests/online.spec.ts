@@ -9,7 +9,7 @@ import { checkPasscode } from '../supabase/functions/_shared/account-rules';
 //      account through the delete-account function instead, so test accounts don't pile up.
 // Needs a staging build, and the same two values in the environment of the test run:
 //   export VITE_SUPABASE_URL=… VITE_SUPABASE_PUBLISHABLE_KEY=…
-//   VITE_STAGING=1 npm run build
+//   VITE_STAGING=1 VITE_ACCOUNTS=1 npm run build
 //   E2E_ONLINE=1 npx playwright test tests/online.spec.ts --project=chromium
 // Skipped otherwise (npm run test:determinism never runs it).
 test.skip(process.env.E2E_ONLINE !== '1', 'set E2E_ONLINE=1 with a staging build (see the comment above)');

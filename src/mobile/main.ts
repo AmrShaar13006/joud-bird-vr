@@ -88,6 +88,11 @@ function getNet(): Promise<Net | null> {
 // ---------- student accounts (phase 3, docs/server.md) ----------
 // Guests play without any account and never sign in; their rounds don't count. A student
 // signs in with their YU email and a passcode; ranked play needs a complete profile and a name.
+/**
+ * Sign-up and sign-in open only in builds made with VITE_ACCOUNTS=1, so the live site stays
+ * closed until Student Affairs approves. Closed, everyone is a guest and no session is restored.
+ */
+const accountsOpen = online && import.meta.env.VITE_ACCOUNTS === '1';
 /** supabase-js keeps the session under this key: if it's absent, nobody is signed in. */
 const SESSION_KEY = 'joudbird.auth';
 function sessionStored(): boolean {
@@ -100,7 +105,7 @@ function sessionStored(): boolean {
 type Account = { kind: 'guest' } | { kind: 'member'; userId: string; me: Me | null };
 let account: Account = { kind: 'guest' };
 /** A stored session is being restored: home shows «حسابي» instead of the guest buttons. */
-let restoring = online && sessionStored();
+let restoring = accountsOpen && sessionStored();
 const isGuest = () => online && account.kind === 'guest' && !restoring;
 /** Ranked play can be tried: signed in, and not known to lack a profile or a name. */
 const rankable = () => account.kind === 'member' && (account.me === null || canRank(account.me));
@@ -160,7 +165,7 @@ let eventInfo: EventInfo | null = (() => {
 })();
 let eventAsked = false;
 function loadEvent(): void {
-  if (!online || eventAsked) return;
+  if (!accountsOpen || eventAsked) return;
   eventAsked = true;
   void fetch(`${SUPABASE_URL}/rest/v1/events?select=impact_per_riyal,riyal_cap&active=eq.true`, {
     headers: { apikey: SUPABASE_KEY! },
@@ -179,7 +184,7 @@ function loadEvent(): void {
 
 /** On load (only with a stored session) and when back online: restore, then keep ranked play warm. */
 function warmUp(): void {
-  if (!online) return;
+  if (!accountsOpen) return;
   if (account.kind === 'guest' && !sessionStored()) {
     restoring = false;
     return;
@@ -702,7 +707,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('online', warmUp);
 // Only a phone with a stored session talks to the server on load; a guest's never does.
-if (online) window.addEventListener('load', warmUp);
+if (accountsOpen) window.addEventListener('load', warmUp);
 window.addEventListener('blur', () => game.suspend());
 window.addEventListener('pagehide', () => game.suspend());
 
@@ -810,13 +815,14 @@ function frame(now: number): void {
     landscape,
     online,
     guest: isGuest(),
+    signUpOpen: accountsOpen,
     lastGuest: game.state !== 'attract' && roundGuest,
     offlineRound: game.state !== 'attract' && !!spec.offline,
     status: overStatus,
     overlay,
     accountLabel: accountLabel(),
     nudge:
-      roundGuest && game.lastResult
+      roundGuest && accountsOpen && game.lastResult
         ? M.guestWorth(game.lastResult.impact, eventInfo ? riyalText(game.lastResult.impact, eventInfo) : null)
         : null,
   });

@@ -120,6 +120,8 @@ Everything here is render-only: `src/core` is untouched, so it never changes a r
 - Never submitted, never logged as ranked, never counted as a best score.
 
 ### Guests and students (phase 3; server side in `docs/server.md`)
+Accounts are on only in builds made with `VITE_ACCOUNTS=1` (the sign-up switch). Without it,
+everyone plays as a guest and nobody is invited to sign up.
 - **Guests** play at once, with no account and no network: the page never talks to the server
   for a guest, and supabase-js isn't loaded. Every guest round is practice, marked
   «ضيف: النتيجة لا تُحتسب». Game over shows what the round would have added, in impact points and

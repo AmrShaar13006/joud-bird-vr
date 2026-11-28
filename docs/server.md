@@ -172,6 +172,11 @@ the browser and the server check the same thing.
     `fallback.html` never load it.
 - **Without config:** builds made without `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`
   drop the server code, and every round is practice.
+- **Sign-up switch:** sign-up and sign-in appear only in builds made with `VITE_ACCOUNTS=1`.
+  Without it, everyone is a guest, no session is restored and nothing is ranked; the leaderboard
+  still shows. Keep it unset on the live site until Student Affairs approves and the production
+  project exists. Set it, with the two Supabase values, for a Vercel preview to test accounts on
+  a phone.
 - **Guests:** no sign-in at all. A guest's page never calls the server, except one plain read
   of the active `events` row (no supabase-js) after a guest round, for the riyal figure.
 - **Students:** sign up through `sign-up`, then sign in with email and passcode
@@ -206,7 +211,7 @@ the browser and the server check the same thing.
 - **Autoplay** (`?debug=1&autoplay=1`) plays practice, except in a build made with `VITE_STAGING=1`.
 - **E2E** (`tests/online.spec.ts`, manual, staging only):
   1. `export VITE_SUPABASE_URL=… VITE_SUPABASE_PUBLISHABLE_KEY=…` (the staging values).
-  2. Build with `VITE_STAGING=1 npm run build`.
+  2. Build with `VITE_STAGING=1 VITE_ACCOUNTS=1 npm run build`.
   3. Run `E2E_ONLINE=1 npx playwright test tests/online.spec.ts --project=chromium`.
 
   It signs up a test student (2026998NN@yu.edu.sa) on the real screens, fills the profile and
@@ -222,8 +227,10 @@ the browser and the server check the same thing.
   1. migrations
   2. `issue-run`, `submit-run`, `delete-account` and `sign-up` (verify_jwt off), not `sim-selftest`
   3. the auth settings above
-  4. Vercel env vars `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`
-- Sign-up stays off in production until Student Affairs approves the data collection.
+  4. Vercel env vars `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`, set to the
+     production project (check they no longer point at staging)
+- Sign-up stays off in production until Student Affairs approves the data collection: leave
+  `VITE_ACCOUNTS` unset there until then, and set it to `1` to open sign-up.
 - **Smoke test (staging only):** `scripts/admin/smoke-accounts.mjs` (usage in its header) makes one
   throwaway account, walks it through sign-up, profile, name, a ranked run and the board, then
   deletes it. Its first two checks fail while open sign-ups or anonymous sign-ins are still on.

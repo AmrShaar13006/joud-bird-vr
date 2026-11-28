@@ -56,6 +56,8 @@ export interface UiContext {
   online: boolean;
   /** Nobody is signed in on this phone: rounds are guest rounds. */
   guest: boolean;
+  /** Sign-up and sign-in are open in this build (VITE_ACCOUNTS=1): guests are invited to sign up. */
+  signUpOpen: boolean;
   /** The last round was a guest round. */
   lastGuest: boolean;
   /** This round asked for ranked but had no ticket, so it is practice. */
@@ -199,7 +201,7 @@ export class MobileUi {
       $('home-best').textContent = ctx.guest ? '' : ctx.practice ? M.practiceHint : M.best(ctx.best);
       $('mute-btn').textContent = ctx.muted ? M.soundOff : M.soundOn;
       $('board-btn').hidden = !ctx.online;
-      $('guest-row').hidden = !ctx.guest;
+      $('guest-row').hidden = !(ctx.guest && ctx.signUpOpen);
       const nameBtn = $('name-btn');
       nameBtn.hidden = ctx.accountLabel === null;
       nameBtn.textContent = ctx.accountLabel ?? '';
@@ -211,7 +213,7 @@ export class MobileUi {
       const nudge = $('over-nudge');
       nudge.hidden = ctx.nudge === null;
       nudge.textContent = ctx.nudge ?? '';
-      $('over-signup-btn').hidden = !ctx.lastGuest;
+      $('over-signup-btn').hidden = !(ctx.lastGuest && ctx.signUpOpen);
       $('over-board-btn').hidden = !ctx.online;
       const status = $('over-status');
       status.hidden = ctx.status === null;
@@ -227,7 +229,9 @@ export class MobileUi {
                 ? M.queued
                 : '';
       $('over-line').textContent = ctx.lastGuest
-        ? M.guestNudge
+        ? ctx.signUpOpen
+          ? M.guestNudge
+          : M.guestRound
         : ctx.lastPractice
           ? M.practiceHint
         : game.newBest
