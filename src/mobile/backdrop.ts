@@ -40,17 +40,60 @@ const PALMS_M = [10.46, 22.77, 36.93, 49.37];
  */
 const HAZE = new Color(BRAND.cream).lerp(new Color('#ffffff'), 0.5);
 
+const WHITE = new Color('#ffffff');
+
+/**
+ * The game's sky (game-backdrop.ts draws it behind the plaza, Amr 28 Nov 2026): `top` at the
+ * lane's roof, a lighter blue `horizon` just above the façade, a thin `band` of butter along the
+ * façade's roof line, and `bottom`, the warm tone the sky used to fade to, hidden behind the
+ * façade. Blue all the way down to the band, because a sky that fades to butter is a grey cream
+ * halfway, almost Joud's own colour, and his outline got lost against it (model-tests.ts, test 4).
+ */
+export function skyColors(): { top: Color; horizon: Color; band: Color; bottom: Color } {
+  return {
+    top: new Color(BRAND.sky).lerp(WHITE, 0.45),
+    horizon: new Color(BRAND.sky).lerp(WHITE, 0.55),
+    band: new Color(BRAND.butter),
+    bottom: new Color(BRAND.butter).lerp(WHITE, 0.25),
+  };
+}
+
+/**
+ * How far each layer is pushed back into the sky, so that Joud's cream edges stay clear in front
+ * of the cream façade and the white booths: each colour is blended `sky` of the way towards the
+ * sky's blue (its top colour), then scaled to `light` of its brightness (linear RGB). Blue,
+ * because Joud has none: a darker or greyer backdrop meets his shaded cream instead (model-tests.ts,
+ * test 4, which scans his outline at every height in the lane).
+ */
+export interface Recede {
+  sky: number;
+  light: number;
+}
+export const FAR_RECEDE: Recede = { sky: 0.65, light: 0.95 };
+export const NEAR_RECEDE: Recede = { sky: 0.4, light: 1 };
+/** The booths' cream counters and deep green headers, which stay close to Joud's colours at 0.4. */
+const NEAR_FURTHER = 0.6;
+/** Butter signs and string lights: less, because butter blended towards blue turns grey. */
+const NEAR_BUTTER = 0.2;
+
 /** Flat coloured triangles in the XY plane, merged into one geometry. */
 class Flat {
   private readonly pos: number[] = [];
   private readonly col: number[] = [];
   private z = 0;
+  private readonly blue = skyColors().top;
 
-  constructor(private readonly fade: number) {}
+  constructor(
+    private readonly fade: number,
+    private readonly recede: Recede,
+  ) {}
 
-  /** Brand colour pushed back towards the sky. */
-  color(hex: string, extra = 0): Color {
-    return new Color(hex).lerp(HAZE, Math.min(1, this.fade + extra));
+  /** Brand colour faded towards the haze, then pushed back into the sky (see Recede). */
+  color(hex: string, extra = 0, sky = this.recede.sky): Color {
+    return new Color(hex)
+      .lerp(HAZE, Math.min(1, this.fade + extra))
+      .lerp(this.blue, sky)
+      .multiplyScalar(this.recede.light);
   }
 
   /** Later shapes are drawn slightly in front of earlier ones. */
@@ -103,7 +146,8 @@ class Flat {
 
 // ---------- far layer: the Main Building façade ----------
 
-const FACADE_H = 13;
+/** The façade's roof line, metres above the lane floor (the portal rises above it). */
+export const FACADE_H = 13;
 const PLINTH = 0.45;
 const PARAPET = 0.35;
 const BAY = 6.4;
@@ -167,12 +211,15 @@ const SIGN_INSET = 0.42;
 const SIGN_ABOVE = 0.22;
 const SIGN_COLORS = [BRAND.redOrange, BRAND.butter, BRAND.sky, BRAND.rose];
 const HEADER_COLORS = [BRAND.deepGreen, BRAND.redOrange, BRAND.deepGreen];
+/** How far a sign's or a header's colour goes into the sky (see NEAR_FURTHER, NEAR_BUTTER). */
+const accentSky = (hex: string): number => (hex === BRAND.butter ? NEAR_BUTTER : hex === BRAND.deepGreen ? NEAR_FURTHER : NEAR_RECEDE.sky);
 
 function booth(b: Flat, x: number, i: number): void {
   const post = b.color(BRAND.deepGreen);
   b.rect(x, 0, x + BOOTH_W, BOOTH_POST, b.color('#ffffff')); // back panel
-  b.rect(x, BOOTH_POST - BOOTH_HEADER, x + BOOTH_W, BOOTH_POST, b.color(HEADER_COLORS[i % HEADER_COLORS.length]));
-  b.rect(x + 0.1, 0, x + BOOTH_W - 0.1, COUNTER_H, b.color(BRAND.cream, -0.1)); // counter
+  const header = HEADER_COLORS[i % HEADER_COLORS.length];
+  b.rect(x, BOOTH_POST - BOOTH_HEADER, x + BOOTH_W, BOOTH_POST, b.color(header, 0, accentSky(header)));
+  b.rect(x + 0.1, 0, x + BOOTH_W - 0.1, COUNTER_H, b.color(BRAND.cream, -0.1, NEAR_FURTHER)); // counter
   b.rect(x + 0.1, COUNTER_H - 0.06, x + BOOTH_W - 0.1, COUNTER_H, b.color(BRAND.peach));
   b.rect(x - 0.03, 0, x + 0.05, BOOTH_POST, post);
   b.rect(x + BOOTH_W - 0.05, 0, x + BOOTH_W + 0.03, BOOTH_POST, post);
@@ -181,7 +228,8 @@ function booth(b: Flat, x: number, i: number): void {
   const sy = BOOTH_POST + SIGN_ABOVE + r;
   b.rect(sx - 0.02, BOOTH_POST, sx + 0.02, sy, post);
   b.ellipse(sx, sy, r + 0.04, r + 0.04, 0, post, 14);
-  b.ellipse(sx, sy, r, r, 0, b.color(SIGN_COLORS[i % SIGN_COLORS.length]), 14);
+  const sign = SIGN_COLORS[i % SIGN_COLORS.length];
+  b.ellipse(sx, sy, r, r, 0, b.color(sign, 0, accentSky(sign)), 14);
 }
 
 const TRUNK = 4.8;
@@ -210,7 +258,7 @@ function palm(b: Flat, x: number): void {
 
 /** Sagging row of small lights between two palm crowns. */
 function lights(b: Flat, xa: number, xb: number): void {
-  const bulb = b.color(BRAND.butter, -0.3);
+  const bulb = b.color(BRAND.butter, -0.3, NEAR_BUTTER);
   const n = Math.max(2, Math.round((xb - xa) / 1.6));
   for (let i = 1; i < n; i++) {
     const t = i / n;
@@ -232,8 +280,7 @@ function nearTile(b: Flat, x0: number): void {
 }
 
 /** Two copies of a tile side by side, from −tile to +tile metres. */
-function twoTiles(fade: number, tileM: number, draw: (b: Flat, x0: number) => void): BufferGeometry {
-  const b = new Flat(fade);
+function twoTiles(b: Flat, tileM: number, draw: (b: Flat, x0: number) => void): BufferGeometry {
   draw(b, -tileM);
   draw(b, 0);
   return b.build();
@@ -241,12 +288,12 @@ function twoTiles(fade: number, tileM: number, draw: (b: Flat, x0: number) => vo
 
 /** Far layer geometry in metres (y = 0 on the lane floor). */
 export function buildFacade(): BufferGeometry {
-  return twoTiles(0.45, FAR_TILE_M, facadeTile);
+  return twoTiles(new Flat(0.45, FAR_RECEDE), FAR_TILE_M, facadeTile);
 }
 
 /** Near layer geometry in metres (y = 0 on the lane floor). */
 export function buildPlazaRow(): BufferGeometry {
-  return twoTiles(0.22, NEAR_TILE_M, nearTile);
+  return twoTiles(new Flat(0.22, NEAR_RECEDE), NEAR_TILE_M, nearTile);
 }
 
 /**
