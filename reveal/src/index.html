@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>تحدي العصفورة · شاشة العرض</title>
+<style>
+@font-face{font-family:"Lalezar";font-weight:400;font-display:block;src:url(data:font/woff2;base64,{{FONT_lalezarAr}}) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"Lalezar";font-weight:400;font-display:block;src:url(data:font/woff2;base64,{{FONT_lalezarLat}}) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:"Baloo";font-weight:400 800;font-display:block;src:url(data:font/woff2;base64,{{FONT_balooAr}}) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:"Baloo";font-weight:400 800;font-display:block;src:url(data:font/woff2;base64,{{FONT_balooLat}}) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
+
+/* Joud official palette (JOUD_BRANDING_2026.ai, colours page) */
+:root{
+  --cream:#F5EEE7;--peach:#EDCAB2;--yellow:#F8EA9B;--red:#C45435;--orange:#D18C62;
+  --brown:#6E3219;--rose:#BA7984;--blue:#709BE3;--green:#648A64;--dgreen:#33582F;
+  --display:"Lalezar","Baloo",system-ui,sans-serif;--text:"Baloo",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--dgreen);font-family:var(--text);color:var(--cream);-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;display:inline-block}
+
+/* ---------- stage: 1920x1080, scaled to the screen ---------- */
+#stage{position:absolute;top:0;left:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden}
+.screen{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .6s ease,visibility 0s linear .6s}
+.screen.on{opacity:1;visibility:visible;transition:opacity .6s ease}
+.art{position:absolute;pointer-events:none;user-select:none}
+.sticker{background:var(--cream);color:var(--dgreen);border-radius:36px;box-shadow:14px 14px 0 rgba(0,0,0,.18)}
+.title{font-family:var(--display);font-weight:400;line-height:1.15}
+.badge-test{position:absolute;top:28px;left:28px;z-index:50;background:var(--red);color:var(--cream);font:700 26px var(--text);padding:6px 22px;border-radius:999px;display:none}
+body.testdata .badge-test{display:block}
+
+/* wait */
+#s-wait{background:var(--dgreen)}
+#s-wait .t1{position:absolute;right:120px;top:210px;font-size:170px;color:var(--cream)}
+#s-wait .t2{position:absolute;right:124px;top:430px;font:800 58px/1.3 var(--text);color:var(--yellow)}
+#s-wait .t3{position:absolute;right:124px;top:520px;width:880px;font:500 40px/1.5 var(--text);color:var(--cream)}
+#s-wait .count{position:absolute;right:124px;top:700px;display:flex;align-items:baseline;gap:28px}
+#s-wait .count .n{font-family:var(--display);font-size:200px;line-height:1;color:var(--yellow)}
+#s-wait .count .l{font:700 46px var(--text);color:var(--cream)}
+#s-wait .count .n.bump{animation:bump .5s ease}
+#s-wait .qr{position:absolute;left:150px;top:300px;width:560px;padding:44px 44px 30px;text-align:center}
+#s-wait .qr svg{width:472px;height:472px;display:block}
+#s-wait .qr .c1{font:800 44px var(--text);margin-top:22px;color:var(--dgreen)}
+#s-wait .qr .c2{font:700 25px var(--text);color:var(--brown);direction:ltr;margin-top:4px}
+#s-wait .live{position:absolute;right:124px;bottom:46px;font:600 24px var(--text);color:var(--peach);opacity:.75;display:flex;gap:12px;align-items:center}
+#s-wait .live i{width:14px;height:14px;border-radius:50%;background:var(--yellow);display:inline-block}
+#s-wait .live.stale i{background:var(--orange)}
+
+/* closed */
+#s-closed{background:var(--yellow);color:var(--dgreen)}
+#s-closed .t1{position:absolute;right:140px;top:250px;font-size:160px;color:var(--dgreen)}
+#s-closed .t2{position:absolute;right:146px;top:480px;font:700 64px var(--text);color:var(--brown)}
+#s-closed .t2 .num{color:var(--red);font-family:var(--display);font-size:110px;font-weight:400;vertical-align:-10px}
+#s-closed .t3{position:absolute;right:146px;top:660px;font:600 46px var(--text);color:var(--dgreen)}
+
+/* revenue */
+#s-rev{background:var(--red);color:var(--cream)}
+#s-rev .t1{position:absolute;right:0;left:0;top:170px;text-align:center;font:800 70px var(--text);color:var(--yellow)}
+#s-rev .big{position:absolute;right:0;left:0;top:310px;text-align:center;font-family:var(--display);color:var(--cream);line-height:1}
+#s-rev .big .n{font-size:300px}
+#s-rev .big .cur{font-size:110px;margin-inline-start:30px;color:var(--peach)}
+#s-rev .tag{position:absolute;right:0;left:0;top:760px;text-align:center;font-family:var(--display);font-size:96px;color:var(--yellow);opacity:0;transform:translateY(30px);transition:all .9s ease}
+#s-rev.done .tag{opacity:1;transform:none}
+
+/* crowd */
+#s-crowd{background:var(--cream);color:var(--dgreen)}
+#s-crowd .t1{position:absolute;right:120px;top:70px;font-size:110px;color:var(--dgreen)}
+#s-crowd .chart{position:absolute;left:120px;right:120px;top:250px;height:500px}
+#s-crowd .axis{position:absolute;left:0;right:0;bottom:60px;height:4px;background:var(--brown);border-radius:2px}
+#s-crowd .tick{position:absolute;bottom:14px;transform:translateX(-50%);font:600 24px var(--text);color:var(--brown);white-space:nowrap}
+#s-crowd .tick::before{content:"";position:absolute;left:50%;top:-34px;width:3px;height:14px;background:var(--brown)}
+#s-crowd .dot{position:absolute;width:26px;height:26px;border-radius:50%;transform:translate(-50%,50%) scale(0);animation:pop .5s ease forwards}
+#s-crowd .truth{position:absolute;top:0;bottom:60px;width:6px;background:var(--red);transform:translateX(-50%);border-radius:3px;opacity:0;transition:opacity .8s ease}
+#s-crowd .truth span{position:absolute;top:-6px;transform:translate(-50%,-100%);left:50%;background:var(--red);color:var(--cream);font:800 30px var(--text);padding:8px 26px;border-radius:999px;white-space:nowrap}
+#s-crowd.truthon .truth{opacity:1}
+#s-crowd .stats{position:absolute;left:120px;right:120px;bottom:70px;display:flex;gap:40px;justify-content:space-between}
+#s-crowd .stat{flex:1;padding:26px 34px;background:var(--yellow);border-radius:30px;box-shadow:10px 10px 0 rgba(51,88,47,.18)}
+#s-crowd .stat b{display:block;font-family:var(--display);font-weight:400;font-size:64px;color:var(--red);line-height:1.1}
+#s-crowd .stat span{font:600 28px var(--text);color:var(--dgreen)}
+#s-crowd .scale{position:absolute;left:120px;top:200px;font:600 24px var(--text);color:var(--rose)}
+#s-crowd .edge{position:absolute;bottom:96px;font:700 24px var(--text);color:var(--brown);background:var(--peach);padding:4px 14px;border-radius:999px;white-space:nowrap}
+
+/* podium */
+#s-pod{background:var(--yellow);color:var(--dgreen)}
+#s-pod .t1{position:absolute;right:0;left:0;top:70px;text-align:center;font-size:104px;color:var(--dgreen)}
+#s-pod .cards{position:absolute;left:90px;right:90px;top:300px;display:flex;gap:56px;align-items:flex-end;justify-content:center}
+.pcard{flex:1;max-width:560px;padding:46px 40px 42px;text-align:center;opacity:0;transform:translateY(60px);transition:all .7s cubic-bezier(.2,.8,.2,1)}
+.pcard.in{opacity:1;transform:none}
+.pcard .rk{display:inline-block;font:800 34px var(--text);padding:6px 28px;border-radius:999px;background:var(--dgreen);color:var(--cream)}
+.pcard .nm{font-family:var(--display);font-size:84px;line-height:1.15;margin:30px 0 16px;min-height:200px;display:flex;align-items:center;justify-content:center;color:var(--dgreen);overflow-wrap:anywhere}
+.pcard .nm.hid{color:var(--rose);letter-spacing:12px}
+.pcard .nm.rev{animation:reveal .8s ease}
+.pcard .gs{font:700 42px var(--text);color:var(--brown)}
+.pcard .df{font:700 34px var(--text);color:var(--green);margin-top:8px}
+.pcard.first{max-width:640px;padding-top:64px;padding-bottom:64px;transform-origin:bottom}
+.pcard.first .rk{background:var(--red)}
+.pcard.first .nm{font-size:104px}
+
+/* names of any length stay inside their box */
+function fitSize(name, sizes) { const n = [...name].length; return n <= 10 ? sizes[0] : n <= 16 ? sizes[1] : n <= 26 ? sizes[2] : sizes[3]; }
+
+/* winner */
+#s-win{background:var(--dgreen);color:var(--cream)}
+#s-win .lbl{position:absolute;right:0;left:0;top:150px;text-align:center;font:800 56px var(--text);color:var(--peach)}
+#s-win .name{position:absolute;right:160px;left:160px;top:250px;text-align:center;font-family:var(--display);font-size:190px;line-height:1.1;color:var(--yellow);overflow-wrap:anywhere}
+#s-win .meta{position:absolute;right:0;left:0;top:560px;text-align:center;font:700 50px var(--text)}
+#s-win .meta .sep{color:var(--orange);margin:0 26px}
+#s-win .exact{position:absolute;right:0;left:0;top:650px;text-align:center;font-family:var(--display);font-size:70px;color:var(--yellow);display:none}
+#s-win.exact .exact{display:block}
+#s-win .tail{position:absolute;right:0;left:0;top:760px;text-align:center;font:600 32px var(--text);color:var(--peach)}
+#s-win .tag{position:absolute;right:0;left:0;bottom:80px;text-align:center;font-family:var(--display);font-size:80px;color:var(--cream)}
+#petals{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+#s-win .lbl,#s-win .name,#s-win .meta,#s-win .exact,#s-win .tail,#s-win .tag{z-index:3}
+#s-win .art{z-index:2}
+.petal{position:absolute;top:-60px;width:26px;height:40px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;animation:fall linear forwards}
+
+/* thanks */
+#s-thanks{background:var(--dgreen)}
+#s-thanks .t1{position:absolute;right:120px;top:270px;width:1060px;font-size:116px;color:var(--cream)}
+#s-thanks .t2{position:absolute;right:124px;top:640px;font:700 50px var(--text);color:var(--yellow)}
+#s-thanks .credit{position:absolute;right:134px;bottom:50px;font:500 24px var(--text);color:var(--peach);opacity:.7}
+
+/* empty / notice */
+#notice{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);z-index:60;background:var(--brown);color:var(--cream);font:700 26px var(--text);padding:12px 30px;border-radius:999px;opacity:0;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+#notice.on{opacity:.95}
+
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes pop{to{transform:translate(-50%,50%) scale(1)}}
+@keyframes reveal{0%{opacity:0;transform:scale(.8);filter:blur(8px)}100%{opacity:1;transform:none;filter:none}}
+@keyframes fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(1200px) rotate(540deg)}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.floaty{animation:floaty 5s ease-in-out infinite}
+
+/* ---------- setup (operator) ---------- */
+#setup{position:fixed;inset:0;z-index:100;background:var(--cream);color:var(--dgreen);overflow:auto;display:none}
+body.setup #setup{display:block}
+body.setup #stage{display:none}
+#setup .wrap{max-width:880px;margin:0 auto;padding:40px 28px 80px}
+#setup h1{font-family:var(--display);font-weight:400;font-size:54px;color:var(--dgreen)}
+#setup .sub{font-size:19px;color:var(--brown);margin:4px 0 26px}
+#setup section{background:#fff;border:2px solid var(--peach);border-radius:22px;padding:22px 24px;margin-bottom:18px}
+#setup h2{font:800 23px var(--text);margin-bottom:12px;color:var(--dgreen)}
+#setup label{display:block;font:600 17px var(--text);margin:12px 0 6px;color:var(--brown)}
+#setup input[type=text],#setup input[type=password],#setup textarea{width:100%;font:600 19px var(--text);padding:11px 14px;border:2px solid var(--peach);border-radius:12px;background:var(--cream);color:var(--dgreen)}
+#setup input.ltr,#setup textarea.ltr{direction:ltr;text-align:left}
+#setup input:focus,#setup textarea:focus{outline:none;border-color:var(--red)}
+#setup .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#setup .row>*{flex:1}
+#setup .seg{display:flex;gap:8px;flex-wrap:wrap}
+#setup .seg label{flex:1;margin:0;cursor:pointer}
+#setup .seg input{display:none}
+#setup .seg span{display:block;text-align:center;padding:12px;border:2px solid var(--peach);border-radius:12px;font:700 17px var(--text);color:var(--dgreen);background:var(--cream)}
+#setup .seg input:checked+span{background:var(--dgreen);color:var(--cream);border-color:var(--dgreen)}
+#setup .chk{display:flex;gap:10px;align-items:center;margin:8px 0;font:600 18px var(--text);color:var(--dgreen)}
+#setup .chk input{width:22px;height:22px;accent-color:var(--red)}
+#setup button{font:800 18px var(--text);padding:12px 22px;border-radius:999px;border:0;background:var(--dgreen);color:var(--cream);cursor:pointer}
+#setup button.alt{background:var(--peach);color:var(--dgreen)}
+#setup button.go{background:var(--red);font-size:24px;padding:18px 40px;width:100%;margin-top:6px}
+#setup button:disabled{opacity:.45;cursor:not-allowed}
+#setup .status{margin-top:12px;font:700 18px var(--text);padding:10px 14px;border-radius:12px;background:var(--cream)}
+#setup .status.ok{color:var(--dgreen)}#setup .status.bad{color:var(--red)}
+#setup .hint{font-size:15px;color:var(--rose);margin-top:6px}
+#setup .drop{border:2px dashed var(--orange);border-radius:14px;padding:18px;text-align:center;color:var(--brown);font-weight:700;margin-top:10px}
+#setup .drop.over{background:var(--yellow)}
+#setup .keys{font-size:16px;color:var(--brown);line-height:1.9}
+#setup kbd{font:700 14px ui-monospace,monospace;background:var(--cream);border:1px solid var(--peach);border-radius:6px;padding:1px 7px;direction:ltr;display:inline-block}
+#setup .pane{display:none}#setup .pane.on{display:block}
+#setup .match{font-weight:800;margin-top:8px}
+</style>
+</head>
+<body class="setup">
+
+<!-- ================= operator setup ================= -->
+<div id="setup"><div class="wrap">
+  <h1>تحدي العصفورة · لوحة التشغيل</h1>
+  <p class="sub">هذي الشاشة لك أنت فقط. جهّز كل شي هنا قبل ما تعرض على شاشة الحفل.</p>
+
+  <section>
+    <h2>1. مصدر التخمينات</h2>
+    <div class="seg">
+      <label><input type="radio" name="src" value="live" checked><span>مباشر من الفورم</span></label>
+      <label><input type="radio" name="src" value="csv"><span>ملف من Tally</span></label>
+      <label><input type="radio" name="src" value="test"><span>بيانات تجريبية</span></label>
+    </div>
+    <div class="pane" data-pane="live">
+      <label>رابط البيانات</label>
+      <input type="text" class="ltr" id="apiUrl" placeholder="https://…/api/entries" autocomplete="off">
+      <label>رمز العرض</label>
+      <input type="password" class="ltr" id="apiToken" autocomplete="off">
+      <div class="row" style="margin-top:12px"><button id="btnTest">اختبر الاتصال</button></div>
+      <p class="hint">إذا انقطع النت أثناء الحفل، الصفحة تكمل بآخر نسخة وصلتها.</p>
+    </div>
+    <div class="pane" data-pane="csv">
+      <p class="hint" style="margin-top:12px">من Tally: Submissions ← Download ← CSV، ثم اسحب الملف هنا.</p>
+      <div class="drop" id="drop">اسحب ملف CSV هنا، أو <button class="alt" id="btnPick" type="button">اختر الملف</button></div>
+      <input type="file" id="file" accept=".csv,.tsv,.txt,text/csv" hidden>
+      <label>أو الصق البيانات</label>
+      <textarea id="paste" class="ltr" rows="3" placeholder="الصق الجدول هنا"></textarea>
+    </div>
+    <div class="pane" data-pane="test">
+      <p class="hint" style="margin-top:12px">140 تخمين وهمي للبروفة فقط. تظهر علامة «بيانات تجريبية» على الشاشة طول ما هي مفعّلة.</p>
+    </div>
+    <div class="status" id="dataStatus">لم تُحمّل بيانات بعد</div>
+  </section>
+
+  <section>
+    <h2>2. الرقم الحقيقي لإجمالي الإيرادات</h2>
+    <div class="row">
+      <div><label>الرقم بالريال</label><input type="password" class="ltr" id="rev1" inputmode="numeric" autocomplete="off"></div>
+      <div><label>اكتبه مرة ثانية للتأكيد</label><input type="password" class="ltr" id="rev2" inputmode="numeric" autocomplete="off"></div>
+    </div>
+    <div class="match" id="revMatch"></div>
+    <p class="hint">مخفي عن الشاشة، وما يتخزن إلا في هذي النافذة. تقدر تدخله الآن أو قبل الكشف مباشرة (اضغط <kbd>Esc</kbd> أثناء العرض).</p>
+  </section>
+
+  <section>
+    <h2>3. خطوات العرض</h2>
+    <label class="chk"><input type="checkbox" id="optRev" checked> كشف رقم الإيرادات بعدّاد متصاعد</label>
+    <label class="chk"><input type="checkbox" id="optCrowd" checked> عرض توزيع تخمينات الحضور</label>
+    <label class="chk"><input type="checkbox" id="optTop3" checked> كشف الأقرب 3 قبل الفائز (الأول هو الفائز)</label>
+    <label class="chk"><input type="checkbox" id="optSound" checked> المؤثرات الصوتية</label>
+  </section>
+
+  <button class="go" id="btnGo">ابدأ العرض</button>
+  <div class="row" style="margin-top:10px"><button class="alt" id="btnRestart" type="button" style="display:none">ابدأ العرض من البداية</button></div>
+
+  <section style="margin-top:18px">
+    <h2>التحكم أثناء العرض</h2>
+    <div class="keys">
+      التالي: <kbd>Space</kbd> <kbd>→</kbd> <kbd>PageDown</kbd> (زر التالي في الريموت) ·
+      السابق: <kbd>←</kbd> <kbd>PageUp</kbd> ·
+      ملء الشاشة: <kbd>F</kbd> · الصوت: <kbd>S</kbd> · لوحة التشغيل: <kbd>Esc</kbd>
+    </div>
+  </section>
+</div></div>
+
+<!-- ================= show ================= -->
+<div id="stage">
+  <div class="badge-test">بيانات تجريبية</div>
+
+  <section class="screen" id="s-wait">
+    <img class="art floaty" src="data:image/webp;base64,{{ART_hands}}" style="right:0;top:0;width:210px" alt="">
+    <div class="title t1">تحدي العصفورة</div>
+    <div class="t2">كم وصلت إيرادات المبادرة؟</div>
+    <div class="t3">امسح الرمز وخمّن الرقم.<br>الأقرب للرقم الحقيقي يفوز بهدية من منتجات جود.</div>
+    <div class="count"><span class="n num" id="waitCount">0</span><span class="l">تخمين حتى الآن</span></div>
+    <div class="qr sticker">{{QR}}<div class="c1">امسح وخمّن</div><div class="c2">forms.talaatna-joud.com/tahaddi</div></div>
+    <img class="art" src="data:image/webp;base64,{{ART_cup}}" style="left:780px;bottom:-40px;width:270px" alt="">
+    <img class="art" src="data:image/webp;base64,{{ART_birdSit}}" style="left:300px;top:108px;width:250px;z-index:2" alt="">
+    <div class="live" id="liveDot"><i></i><span id="liveTxt">مباشر</span></div>
+  </section>
+
+  <section class="screen" id="s-closed">
+    <img class="art" src="data:image/webp;base64,{{ART_birdStand}}" style="left:170px;bottom:0;width:470px" alt="">
+    <div class="title t1">انتهى وقت التخمين</div>
+    <div class="t2">وصلنا <span class="num" id="closedCount">0</span> تخمين</div>
+    <div class="t3">والحين… نكشف الرقم الحقيقي</div>
+  </section>
+
+  <section class="screen" id="s-rev">
+    <div class="t1">إجمالي إيرادات المبادرة</div>
+    <div class="big"><span class="n num" id="revNum">0</span><span class="cur">ريال</span></div>
+    <div class="tag">جودكم يسوي الفرق</div>
+  </section>
+
+  <section class="screen" id="s-crowd">
+    <div class="title t1">تخمينات الحضور</div>
+    <div class="scale" id="crowdScale"></div>
+    <div class="chart" id="chart"><div class="axis"></div><div class="truth" id="truth"><span></span></div></div>
+    <div class="stats">
+      <div class="stat"><b class="num" id="stCount">0</b><span>تخمين</span></div>
+      <div class="stat"><b class="num" id="stMedian">0</b><span>نص الحضور خمّنوا أقل من هذا الرقم</span></div>
+      <div class="stat"><b class="num" id="stClosest">0</b><span>أقرب تخمين كان على بعد (ريال)</span></div>
+    </div>
+  </section>
+
+  <section class="screen" id="s-pod">
+    <div class="title t1">الأقرب للرقم الحقيقي</div>
+    <div class="cards">
+      <div class="pcard sticker" id="pc2"><span class="rk">المركز الثاني</span><div class="nm hid">؟؟؟</div><div class="gs"></div><div class="df"></div></div>
+      <div class="pcard sticker first" id="pc1"><span class="rk">المركز الأول</span><div class="nm hid">؟؟؟</div><div class="gs"></div><div class="df"></div></div>
+      <div class="pcard sticker" id="pc3"><span class="rk">المركز الثالث</span><div class="nm hid">؟؟؟</div><div class="gs"></div><div class="df"></div></div>
+    </div>
+  </section>
+
+  <section class="screen" id="s-win">
+    <div id="petals"></div>
+    <img class="art" src="data:image/webp;base64,{{ART_cup}}" style="right:60px;bottom:-20px;width:300px" alt="">
+    <img class="art" src="data:image/webp;base64,{{ART_birdStand}}" style="left:60px;bottom:0;width:300px" alt="">
+    <div class="lbl">الفائز بتحدي العصفورة</div>
+    <div class="name" id="winName"></div>
+    <div class="meta"><span>التخمين: <span class="num" id="winGuess"></span> ريال</span><span class="sep">·</span><span>الفرق: <span class="num" id="winDiff"></span> ريال</span></div>
+    <div class="exact">تخمين مطابق!</div>
+    <div class="tail" id="winTail"></div>
+    <div class="tag title">معكم، الخير يزهر</div>
+  </section>
+
+  <section class="screen" id="s-thanks">
+    <img class="art" src="data:image/webp;base64,{{ART_flying}}" style="left:120px;top:190px;width:640px;border-radius:30px;border:16px solid var(--cream);box-shadow:16px 16px 0 rgba(0,0,0,.2);transform:rotate(-3deg)" alt="">
+    <div class="title t1">كنتم معنا،<br>وخلّيتوا الخير يكبر</div>
+    <div class="t2">شكرًا لكل من شارك في تحدي العصفورة</div>
+    <div class="credit">تصميم وتنفيذ: نادي علوم البيانات · جامعة اليمامة</div>
+  </section>
+
+  <div id="notice"></div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   Taḥaddī al-ʿUṣfūra · big-screen reveal for Joud's closing night
+   Data: live API (Tally via a Vercel function) → snapshot in localStorage
+         → CSV import → test data. The real revenue never leaves this tab.
+   ============================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  sget(k, d) { try { const v = sessionStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  sset(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+/* ---------- numbers ---------- */
+function toLatin(s) { return String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); }
+function parseAmount(v) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : NaN;
+  if (v == null) return NaN;
+  let s = toLatin(v).replace(/[٬,\s]/g, '').replace(/٫/g, '.').replace(/ريال|ر\.س|SAR|sar/g, '');
+  s = s.replace(/[^\d.]/g, '');
+  return s ? parseFloat(s) : NaN;
+}
+const fmt = n => Math.round(n).toLocaleString('en-US');
+function compact(n) {
+  if (n >= 1e6) return (+(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)).toLocaleString('en-US') + ' مليون';
+  if (n >= 1e3) return (+(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)).toLocaleString('en-US') + ' ألف';
+  return fmt(n);
+}
+function phoneKey(p) {
+  let d = toLatin(p || '').replace(/\D/g, '');
+  if (!d) return '';
+  d = d.replace(/^00/, '');
+  if (d.startsWith('966')) d = d.slice(3);
+  d = d.replace(/^0+/, '');
+  return d.slice(-9);
+}
+
+/* ---------- data model ---------- */
+// entry: { id, name, guess, at (ms), tail }
+function cleanEntries(raw) {
+  const seen = new Map();
+  const list = [];
+  raw.forEach((e, idx) => {
+    const guess = parseAmount(e.guess);
+    if (!(guess > 0) || !Number.isFinite(guess)) return;
+    const name = String(e.name || '').replace(/\s+/g, ' ').trim().slice(0, 48) || 'مشارك';
+    const at = typeof e.at === 'number' ? e.at : (Date.parse(e.at) || 0);
+    const key = e.pk || phoneKey(e.phone) || '';
+    const item = { id: e.id || 'r' + idx, name, guess, at, tail: e.tail || (key ? key.slice(-2) : ''), order: idx };
+    if (key) {
+      const prev = seen.get(key);
+      if (prev && (prev.at || prev.order) <= (item.at || item.order)) return;
+      if (prev) list.splice(list.indexOf(prev), 1);
+      seen.set(key, item);
+    }
+    list.push(item);
+  });
+  return list;
+}
+
+const S = {
+  src: 'live', entries: [], fetchedAt: 0, frozenAt: null, frozen: null,
+  step: 0, sub: 0, sound: true, revenue: null,
+};
+
+/* ---------- live API ---------- */
+const PROD_API = 'https://reveal.talaatna-joud.com/api/entries';
+// Served from the site → same origin. Opened as a local file (offline backup) → the live site.
+function defaultApi() {
+  return /^https?:$/.test(location.protocol) ? location.origin + '/api/entries' : PROD_API;
+}
+async function fetchLive(timeoutMs = 6000) {
+  const url = $('#apiUrl').value.trim(), token = $('#apiToken').value.trim();
+  if (!url) throw new Error('noUrl');
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const r = await fetch(url, { headers: { 'x-reveal-token': token }, cache: 'no-store', signal: ctl.signal });
+    if (r.status === 401) throw new Error('token');
+    if (!r.ok) { let code = 'http' + r.status; try { const j = await r.json(); if (j.error) code = j.error; } catch {} throw new Error(code); }
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'bad');
+    // The server already keeps one entry per phone number (the earliest) and never sends the number.
+    const entries = cleanEntries(j.entries.map(e => ({ id: e.i, name: e.n, guess: e.g, at: e.t, tail: e.p })));
+    return { entries, fetchedAt: Date.now() };
+  } finally { clearTimeout(t); }
+}
+function saveSnapshot() { store.set('reveal.snapshot', { entries: S.entries, fetchedAt: S.fetchedAt, src: S.src }); }
+function loadSnapshot() { return store.get('reveal.snapshot', null); }
+
+/* ---------- CSV ---------- */
+function parseDelimited(text) {
+  text = text.replace(/^﻿/, '');
+  const first = text.split(/\r?\n/)[0] || '';
+  const delim = (first.match(/\t/g) || []).length > (first.match(/,/g) || []).length ? '\t' : ((first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : ',');
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === delim) { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+function entriesFromTable(rows) {
+  if (rows.length < 2) throw new Error('empty');
+  const h = rows[0].map(x => x.trim());
+  const find = (...keys) => h.findIndex(x => keys.some(k => x.toLowerCase().includes(k)));
+  const iName = find('اسم', 'name'), iPhone = find('جوال', 'phone', 'هاتف'), iGuess = find('تخمين', 'guess'),
+        iTime = find('submitted at', 'submitted', 'وقت', 'تاريخ', 'date'), iId = find('submission id');
+  if (iGuess < 0 || iName < 0) throw new Error('cols');
+  return cleanEntries(rows.slice(1).map((r, k) => ({
+    id: iId >= 0 ? r[iId] : 'c' + k, name: r[iName], phone: iPhone >= 0 ? r[iPhone] : '', guess: r[iGuess],
+    at: iTime >= 0 ? Date.parse((r[iTime] || '').replace(' ', 'T') + ((r[iTime] || '').match(/Z|[+-]\d\d:?\d\d$/) ? '' : 'Z')) || 0 : 0,
+  })));
+}
+
+/* ---------- test data ---------- */
+function testEntries() {
+  const first = ['سارة','نورة','ريم','لمى','دانة','جود','هيا','مها','العنود','شهد','فهد','عبدالله','محمد','خالد','سلمان','تركي','نايف','فيصل','ريان','يوسف','عمر','أحمد','بندر','سعود'];
+  const last = ['العتيبي','القحطاني','الدوسري','الشمري','الحربي','الغامدي','الزهراني','المطيري','السبيعي','العنزي','الشهري','الخالدي'];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const out = []; const t0 = Date.now() - 3 * 3600e3;
+  for (let i = 0; i < 140; i++) {
+    const u = rnd(), v = rnd();
+    const z = Math.sqrt(-2 * Math.log(u + 1e-9)) * Math.cos(2 * Math.PI * v);
+    let g = Math.exp(Math.log(180000) + z * 0.75);
+    g = g > 50000 ? Math.round(g / 1000) * 1000 : Math.round(g / 100) * 100;
+    out.push({ id: 't' + i, name: first[Math.floor(rnd() * first.length)] + ' ' + last[Math.floor(rnd() * last.length)], phone: '05' + String(10000000 + i * 7919).slice(-8), guess: g, at: t0 + i * 60000 });
+  }
+  return cleanEntries(out);
+}
+
+/* ---------- setup UI ---------- */
+function setStatus(txt, ok) { const el = $('#dataStatus'); el.textContent = txt; el.className = 'status ' + (ok ? 'ok' : 'bad'); }
+function timeStr(ms) { return new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+function describeData() {
+  if (!S.entries.length) return setStatus(S.src === 'live' ? 'لم تصل بيانات بعد' : 'لم تُحمّل بيانات بعد', false);
+  const lbl = { live: 'مباشر', csv: 'ملف', test: 'تجريبية', snap: 'آخر نسخة محفوظة' }[S.src] || S.src;
+  setStatus(`${lbl}: ${S.entries.length} تخمين صالح · آخر تحديث ${timeStr(S.fetchedAt)}`, true);
+}
+function setSource(src) {
+  S.src = src;
+  $$('#setup .pane').forEach(p => p.classList.toggle('on', p.dataset.pane === src));
+  document.body.classList.toggle('testdata', src === 'test');
+  if (src === 'test') { S.entries = testEntries(); S.fetchedAt = Date.now(); describeData(); }
+  else if (src === 'live') { S.entries = []; const snap = loadSnapshot(); if (snap && snap.src === 'live') { S.entries = snap.entries; S.fetchedAt = snap.fetchedAt; } describeData(); }
+  else { S.entries = []; describeData(); }
+  store.set('reveal.src', src);
+}
+$$('input[name=src]').forEach(r => r.addEventListener('change', () => setSource(r.value)));
+
+{ let saved = store.get('reveal.api', '');
+  if (/joud-reveal\.vercel\.app/.test(saved)) { saved = ''; store.set('reveal.api', ''); } // old address, now behind Vercel login
+  $('#apiUrl').value = saved || defaultApi(); }
+$('#apiToken').value = store.get('reveal.token', '');
+['apiUrl', 'apiToken'].forEach(id => $('#' + id).addEventListener('change', () => { store.set('reveal.api', $('#apiUrl').value.trim()); store.set('reveal.token', $('#apiToken').value.trim()); }));
+$('#btnTest').addEventListener('click', async () => {
+  store.set('reveal.api', $('#apiUrl').value.trim()); store.set('reveal.token', $('#apiToken').value.trim());
+  setStatus('جارٍ الاتصال…', true);
+  try { const r = await fetchLive(); S.entries = r.entries; S.fetchedAt = r.fetchedAt; S.src = 'live'; saveSnapshot(); describeData(); }
+  catch (e) { setStatus({ token: 'رمز العرض غير صحيح', noUrl: 'اكتب رابط البيانات', config: 'ناقص مفتاح Tally أو رمز العرض في إعدادات Vercel', tally: 'Tally ما رد. تأكد من مفتاح API' }[e.message] || 'تعذّر الاتصال. تأكد من النت والرابط', false); }
+});
+async function readCsvText(text) {
+  try { S.entries = entriesFromTable(parseDelimited(text)); S.fetchedAt = Date.now(); S.src = 'csv'; saveSnapshot(); describeData(); }
+  catch (e) { setStatus(e.message === 'cols' ? 'ما لقيت عمود الاسم أو التخمين في الملف' : 'الملف فاضي أو غير مقروء', false); }
+}
+$('#btnPick').addEventListener('click', () => $('#file').click());
+$('#file').addEventListener('change', async e => { const f = e.target.files[0]; if (f) readCsvText(await f.text()); });
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', async e => { const f = e.dataTransfer.files[0]; if (f) readCsvText(await f.text()); });
+$('#paste').addEventListener('input', e => { if (e.target.value.trim().split('\n').length > 1) readCsvText(e.target.value); });
+
+function checkRevenue() {
+  const a = parseAmount($('#rev1').value), b = parseAmount($('#rev2').value), el = $('#revMatch');
+  if (!$('#rev1').value && !$('#rev2').value) { el.textContent = ''; S.revenue = null; return; }
+  if (a > 0 && a === b) { S.revenue = a; el.style.color = 'var(--dgreen)'; el.textContent = 'الرقمان متطابقان ✓'; }
+  else { S.revenue = null; el.style.color = 'var(--red)'; el.textContent = b ? 'الرقمان غير متطابقين' : ''; }
+  store.sset('reveal.revenue', S.revenue);
+}
+['rev1', 'rev2'].forEach(id => $('#' + id).addEventListener('input', checkRevenue));
+['optRev', 'optCrowd', 'optTop3', 'optSound'].forEach(id => {
+  const el = $('#' + id); el.checked = store.get('reveal.' + id, el.checked);
+  el.addEventListener('change', () => store.set('reveal.' + id, el.checked));
+});
+
+/* ---------- stage scaling ---------- */
+function fit() {
+  const st = $('#stage'); const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  st.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px,${(innerHeight - 1080 * s) / 2}px) scale(${s})`;
+}
+addEventListener('resize', fit);
+
+/* ---------- sound (rhythm only, no music) ---------- */
+let AC = null;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { AC = null; } } return AC; }
+function beep(freq = 880, dur = 0.05, type = 'triangle', vol = 0.18, when = 0) {
+  if (!S.sound) return; const a = ac(); if (!a) return;
+  const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+const tick = () => beep(1250, 0.03, 'square', 0.06);
+function hit() { [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.5, 'triangle', 0.14, i * 0.07)); beep(110, 0.35, 'sine', 0.35); }
+function roll(sec = 1.6) { const n = Math.floor(sec * 14); for (let i = 0; i < n; i++) beep(180 + (i % 2) * 40, 0.04, 'square', 0.05 + i / n * 0.08, i / 14); }
+
+/* ---------- show flow ---------- */
+const STEPS = ['wait', 'closed', 'rev', 'crowd', 'pod', 'win', 'thanks'];
+function stepsEnabled() {
+  return STEPS.filter(s => (s !== 'rev' || $('#optRev').checked) && (s !== 'crowd' || $('#optCrowd').checked));
+}
+function notice(txt, ms = 3500) { const n = $('#notice'); n.textContent = txt; n.classList.add('on'); clearTimeout(notice.t); notice.t = setTimeout(() => n.classList.remove('on'), ms); }
+
+function data() { return S.frozen || S.entries; }
+function ranking() {
+  const R = S.revenue;
+  return data().map(e => ({ ...e, diff: Math.abs(e.guess - R) }))
+    .sort((a, b) => a.diff - b.diff || (a.at || a.order) - (b.at || b.order));
+}
+
+function show(name) {
+  $$('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
+  const bg = { wait: '--dgreen', closed: '--yellow', rev: '--red', crowd: '--cream', pod: '--yellow', win: '--dgreen', thanks: '--dgreen' }[name];
+  document.body.style.background = `var(${bg})`;
+}
+
+let poll = null;
+function startPolling() {
+  stopPolling();
+  if (S.src !== 'live' && S.src !== 'snap') return;
+  const run = async () => {
+    try { const r = await fetchLive(); S.entries = r.entries; S.fetchedAt = r.fetchedAt; S.src = 'live'; saveSnapshot(); setLive(true); }
+    catch { setLive(false); }
+    renderWait();
+  };
+  run(); poll = setInterval(run, 10000);
+}
+function stopPolling() { if (poll) clearInterval(poll); poll = null; }
+function setLive(ok) {
+  $('#liveDot').classList.toggle('stale', !ok);
+  $('#liveTxt').textContent = ok ? 'مباشر' : 'آخر تحديث ' + timeStr(S.fetchedAt).slice(0, 5);
+}
+let lastCount = -1;
+function renderWait() {
+  const n = S.entries.length, el = $('#waitCount');
+  el.textContent = fmt(n);
+  if (lastCount >= 0 && n > lastCount) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); beep(988, 0.08, 'triangle', 0.08); }
+  lastCount = n;
+}
+
+async function freeze() {
+  if (S.src === 'live' || S.src === 'snap') {
+    stopPolling();
+    for (let i = 0; i < 3; i++) {
+      try { const r = await fetchLive(5000); S.entries = r.entries; S.fetchedAt = r.fetchedAt; saveSnapshot(); break; }
+      catch { if (i === 2) notice('تعذّر آخر تحديث · نكمل بنسخة ' + timeStr(S.fetchedAt).slice(0, 5), 6000); }
+    }
+  }
+  // The final fetch is the closing list: polling has stopped, so nothing later can slip in.
+  // (No clock comparison: the laptop's clock may differ from Tally's.)
+  S.frozenAt = Date.now();
+  S.frozen = S.entries.slice();
+  store.sset('reveal.frozen', { list: S.frozen, at: S.frozenAt });
+  $('#closedCount').textContent = fmt(S.frozen.length);
+}
+
+/* revenue count-up */
+let revAnim = null;
+function runRevenue() {
+  const el = $('#revNum'), scr = $('#s-rev'), R = S.revenue;
+  scr.classList.remove('done'); cancelAnimationFrame(revAnim);
+  const dur = 7000, t0 = performance.now(); let lastTick = 0;
+  const ease = t => 1 - Math.pow(1 - t, 4);
+  const frame = now => {
+    const t = Math.min(1, (now - t0) / dur), v = R * ease(t);
+    el.textContent = fmt(v);
+    const gap = 40 + 260 * t * t;
+    if (now - lastTick > gap && t < 1) { tick(); lastTick = now; }
+    if (t < 1) revAnim = requestAnimationFrame(frame);
+    else { el.textContent = fmt(R); hit(); scr.classList.add('done'); }
+  };
+  revAnim = requestAnimationFrame(frame);
+}
+
+/* crowd chart: beeswarm of all guesses, log scale when the spread is wide */
+function runCrowd() {
+  const scr = $('#s-crowd'), chart = $('#chart'); scr.classList.remove('truthon');
+  $$('.dot,.tick', chart).forEach(d => d.remove());
+  const list = data(), R = S.revenue, W = chart.clientWidth || 1680, H = 440, r = 13;
+  const vals = list.map(e => e.guess);
+  const srt = [...vals].sort((x, y) => x - y);
+  const q = p => srt[Math.min(srt.length - 1, Math.max(0, Math.round(p * (srt.length - 1))))];
+  let lo = Math.min(q(0.04), R), hi = Math.max(q(0.96), R);
+  if (hi === lo) { lo *= 0.9; hi *= 1.1; }
+  const useLog = hi / Math.max(lo, 1) > 25;
+  const f = useLog ? Math.log10 : x => x;
+  let a = f(Math.max(lo, 1)), b = f(hi); const pad = (b - a) * 0.06 || 1; a -= pad; b += pad;
+  const lim = v => Math.min(Math.max(v, useLog ? Math.pow(10, a) : a), useLog ? Math.pow(10, b) : b);
+  const X = v => ((f(Math.max(lim(v), 1)) - a) / (b - a)) * W;
+  const below = vals.filter(v => v < (useLog ? Math.pow(10, a) : a)).length, above = vals.filter(v => v > (useLog ? Math.pow(10, b) : b)).length;
+  $$('.edge', chart).forEach(d => d.remove());
+  if (below) { const d = document.createElement('div'); d.className = 'edge'; d.style.left = '0'; d.textContent = `${below} تخمين أقل ←`; chart.appendChild(d); }
+  if (above) { const d = document.createElement('div'); d.className = 'edge'; d.style.right = '0'; d.textContent = `→ ${above} تخمين أعلى`; chart.appendChild(d); }
+  $('#crowdScale').textContent = useLog ? 'المحور لوغاريتمي لأن التخمينات متباعدة جدًا' : '';
+  // ticks
+  const nice = [1, 2, 5]; const ticks = [];
+  if (useLog) { for (let p = Math.floor(a); p <= Math.ceil(b); p++) nice.forEach(m => { const v = m * Math.pow(10, p); const x = X(v); if (x > 30 && x < W - 30) ticks.push(v); }); }
+  else { const span = (b - a), step0 = Math.pow(10, Math.floor(Math.log10(span / 6))); const step = nice.map(m => m * step0).find(s => span / s <= 7) || step0 * 10; for (let v = Math.ceil(a / step) * step; v <= b; v += step) ticks.push(v); }
+  ticks.forEach(v => { const d = document.createElement('div'); d.className = 'tick num'; d.style.left = X(v) + 'px'; d.textContent = compact(v); chart.appendChild(d); });
+  // beeswarm placement
+  const pts = list.map(e => ({ x: X(e.guess), e })).sort((p, q) => p.x - q.x);
+  const placed = []; const cols = ['var(--red)', 'var(--rose)', 'var(--blue)', 'var(--orange)', 'var(--green)', 'var(--brown)'];
+  const base = 60 + r + 6, maxY = H - r;
+  pts.forEach((p, i) => {
+    let y = base;
+    for (let guard = 0; guard < 400; guard++) {
+      const hitp = placed.find(q => Math.abs(q.x - p.x) < 2 * r + 2 && Math.abs(q.y - y) < 2 * r + 2);
+      if (!hitp) break; y = hitp.y + 2 * r + 2;
+    }
+    p.y = Math.min(y, maxY); placed.push(p);
+    const d = document.createElement('div'); d.className = 'dot';
+    d.style.left = p.x + 'px'; d.style.bottom = p.y + 'px'; d.style.background = cols[i % cols.length];
+    d.style.animationDelay = (Math.min(2.4, i * (2.4 / Math.max(1, pts.length)))) + 's';
+    chart.appendChild(d);
+  });
+  const tr = $('#truth'); tr.style.left = X(R) + 'px'; $('span', tr).textContent = 'الرقم الحقيقي: ' + fmt(R);
+  const sorted = srt, med = sorted.length ? (sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2) : 0;
+  const best = ranking()[0];
+  $('#stCount').textContent = fmt(list.length);
+  $('#stMedian').textContent = fmt(med);
+  $('#stClosest').textContent = best ? fmt(best.diff) : '0';
+  setTimeout(() => { scr.classList.add('truthon'); hit(); }, 2900);
+}
+
+/* podium */
+function podiumPlan() {
+  const top3 = $('#optTop3').checked;
+  const R = ranking();
+  const ranks = top3 ? [3, 2, 1].filter(k => R[k - 1]) : [1].filter(k => R[0]);
+  const plan = [];
+  ranks.forEach(k => { plan.push({ k, part: 'guess' }); plan.push({ k, part: 'name' }); });
+  return { R, plan, top3 };
+}
+function renderPodium(sub) {
+  const { R, plan, top3 } = podiumPlan();
+  [1, 2, 3].forEach(k => {
+    const c = $('#pc' + k); c.style.display = (top3 || k === 1) ? '' : 'none';
+    c.classList.remove('in'); const nm = $('.nm', c); nm.className = 'nm hid'; nm.textContent = '؟؟؟'; $('.gs', c).textContent = ''; $('.df', c).textContent = '';
+  });
+  plan.slice(0, sub + 1).forEach((p, idx) => {
+    const e = R[p.k - 1]; const c = $('#pc' + p.k); c.classList.add('in');
+    $('.gs', c).innerHTML = `التخمين: <span class="num">${fmt(e.guess)}</span> ريال`;
+    $('.df', c).innerHTML = `الفرق: <span class="num">${fmt(e.diff)}</span> ريال`;
+    if (p.part === 'name') { const nm = $('.nm', c); nm.className = 'nm' + (idx === sub ? ' rev' : ''); nm.textContent = e.name; nm.style.fontSize = fitSize(e.name, p.k === 1 ? [104, 88, 72, 60] : [84, 72, 60, 50]) + 'px'; }
+  });
+  return plan.length;
+}
+
+/* names of any length stay inside their box */
+function fitSize(name, sizes) { const n = [...name].length; return n <= 10 ? sizes[0] : n <= 16 ? sizes[1] : n <= 26 ? sizes[2] : sizes[3]; }
+
+/* winner */
+function petals() {
+  const box = $('#petals'); box.innerHTML = '';
+  const cols = ['#C45435', '#BA7984', '#709BE3', '#F8EA9B', '#D18C62', '#EDCAB2'];
+  for (let i = 0; i < 70; i++) {
+    const p = document.createElement('div'); p.className = 'petal';
+    p.style.left = Math.random() * 1920 + 'px'; p.style.background = cols[i % cols.length];
+    p.style.animationDuration = (4 + Math.random() * 4) + 's'; p.style.animationDelay = (Math.random() * 2.5) + 's';
+    p.style.transform = `rotate(${Math.random() * 360}deg)`; box.appendChild(p);
+  }
+}
+function runWinner() {
+  const w = ranking()[0], scr = $('#s-win');
+  $('#winName').textContent = w.name; $('#winName').style.fontSize = fitSize(w.name, [190, 150, 120, 96]) + 'px'; $('#winGuess').textContent = fmt(w.guess); $('#winDiff').textContent = fmt(w.diff);
+  scr.classList.toggle('exact', w.diff === 0);
+  $('#winTail').textContent = w.tail ? `للتحقق: آخر رقمين من الجوال ${w.tail}` : '';
+  petals(); hit();
+}
+
+/* navigation */
+function enter(name, sub = 0) {
+  S.step = stepsEnabled().indexOf(name); S.sub = sub;
+  store.sset('reveal.pos', { name, sub });
+  show(name);
+  if (name === 'wait') { S.frozen = null; S.frozenAt = null; startPolling(); renderWait(); }
+  else stopPolling();
+  if (name === 'rev') runRevenue();
+  if (name === 'crowd') runCrowd();
+  if (name === 'pod') { const n = renderPodium(sub); if (sub >= 0) { const p = podiumPlan().plan[sub]; p && p.part === 'name' ? hit() : (p && p.k === 1 ? roll() : tick()); } }
+  if (name === 'win') runWinner();
+}
+function needsRevenue(name) { return ['rev', 'crowd', 'pod', 'win'].includes(name); }
+async function next() {
+  const steps = stepsEnabled(), cur = steps[S.step];
+  if (cur === 'pod') { const total = podiumPlan().plan.length; if (S.sub < total - 1) return enter('pod', S.sub + 1); }
+  const nxt = steps[S.step + 1]; if (!nxt) return;
+  if (cur === 'wait') { await freeze(); }
+  if (needsRevenue(nxt) && !(S.revenue > 0)) return notice('أدخل الرقم الحقيقي من لوحة التشغيل (Esc)');
+  if (nxt !== 'closed' && !data().length) return notice('ما فيه تخمينات صالحة');
+  enter(nxt, 0);
+}
+function prev() {
+  const steps = stepsEnabled(), cur = steps[S.step];
+  if (cur === 'pod' && S.sub > 0) return enter('pod', S.sub - 1);
+  const p = steps[S.step - 1]; if (!p) return;
+  enter(p, p === 'pod' ? podiumPlan().plan.length - 1 : 0);
+}
+
+function startShow(resume) {
+  checkRevenue(); S.sound = $('#optSound').checked;
+  if (!S.entries.length && S.src !== 'live') { setStatus('حمّل البيانات أولًا', false); return; }
+  document.body.classList.remove('setup'); fit();
+  try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } catch {}
+  ac();
+  const pos = resume ? store.sget('reveal.pos', null) : null;
+  if (pos && STEPS.includes(pos.name) && pos.name !== 'wait') {
+    const fr = store.sget('reveal.frozen', null); if (fr) { S.frozen = fr.list; S.frozenAt = fr.at; $('#closedCount').textContent = fmt(S.frozen.length); }
+    enter(pos.name, pos.sub);
+  } else enter('wait');
+}
+$('#btnRestart').addEventListener('click', () => { store.sset('reveal.pos', null); store.sset('reveal.frozen', null); $('#btnGo').dataset.resume = '0'; startShow(false); });
+$('#btnGo').addEventListener('click', () => startShow(!!store.sget('reveal.pos', null) && $('#btnGo').dataset.resume === '1'));
+
+function toSetup() {
+  stopPolling(); document.body.classList.add('setup'); describeData();
+  $('#btnGo').textContent = 'تابع العرض من حيث توقفت'; $('#btnGo').dataset.resume = '1'; $('#btnRestart').style.display = '';
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+addEventListener('keydown', e => {
+  if (document.body.classList.contains('setup')) return;
+  const k = e.key;
+  if ([' ', 'Enter', 'ArrowRight', 'PageDown', 'ArrowDown'].includes(k)) { e.preventDefault(); next(); }
+  else if (['ArrowLeft', 'PageUp', 'ArrowUp', 'Backspace'].includes(k)) { e.preventDefault(); prev(); }
+  else if (k === 'Escape') { e.preventDefault(); toSetup(); }
+  else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  else if (k === 's' || k === 'S') { S.sound = !S.sound; $('#optSound').checked = S.sound; store.set('reveal.optSound', S.sound); notice(S.sound ? 'الصوت: يعمل' : 'الصوت: مكتوم', 1500); }
+});
+document.addEventListener('fullscreenchange', fit);
+
+/* boot */
+(function boot() {
+  const src = store.get('reveal.src', 'live');
+  const r = $(`input[name=src][value=${src}]`); if (r) r.checked = true;
+  setSource(src);
+  const rv = store.sget('reveal.revenue', null);
+  if (rv) { $('#rev1').value = rv; $('#rev2').value = rv; checkRevenue(); }
+  const pos = store.sget('reveal.pos', null);
+  if (pos && pos.name !== 'wait') { $('#btnGo').textContent = 'تابع العرض من حيث توقفت'; $('#btnGo').dataset.resume = '1'; $('#btnRestart').style.display = ''; }
+  fit();
+  window.__reveal = { S, next, prev, enter, ranking, cleanEntries, entriesFromTable, parseDelimited, parseAmount, startShow, setSource };
+})();
+
+/* hosted copy: keep page + art cached so a reload works without internet */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
