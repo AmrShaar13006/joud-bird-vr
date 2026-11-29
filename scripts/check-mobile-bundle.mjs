@@ -87,12 +87,15 @@ let rawTotal = 0;
 let gzTotal = 0;
 let gzFirst = 0;
 const rows = [];
-for (const f of [...play.seen, ...play.refs.filter((r) => r.endsWith('.css'))]) {
+// Stylesheets: the page's own (first load) and those of lazy chunks (they load with the chunk).
+const lazyCss = [...play.seen].filter((f) => !playFirst.seen.has(f)).flatMap((f) => chunks[f].css ?? []);
+const firstCss = new Set(play.refs.filter((r) => r.endsWith('.css')));
+for (const f of [...play.seen, ...new Set([...firstCss, ...lazyCss])]) {
   const buf = readFileSync(resolve(DIST, f));
   const gz = gzipSync(buf, { level: 9 }).length;
   rawTotal += buf.length;
   gzTotal += gz;
-  const first = playFirst.seen.has(f) || f.endsWith('.css');
+  const first = playFirst.seen.has(f) || firstCss.has(f);
   if (first) gzFirst += gz;
   rows.push([f, buf.length, gz, first ? '' : '(lazy)']);
 }

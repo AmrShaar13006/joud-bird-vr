@@ -1,0 +1,87 @@
+// Strings of the account screens (src/mobile/account-ui.ts), kept apart from strings.ts so
+// they load with those screens and not in the first load. Arabic, RTL, Latin digits.
+
+export const A = {
+  /** The club's address for lost passcodes and privacy questions (Amr, 28 Nov 2026). */
+  contactEmail: 'dc-team@yu.edu.sa',
+  signUpTitle: 'إنشاء حساب',
+  signInTitle: 'تسجيل الدخول',
+  emailLabel: 'بريدك الجامعي',
+  emailPlaceholder: '202512345@yu.edu.sa',
+  passcodeLabel: 'رمز سري من 6 إلى 12 رقمًا',
+  passcodeLabelSignIn: 'الرمز السري',
+  passcodeWarn: 'لا تستخدم رقم بطاقتك أو رمز جوالك',
+  show: 'إظهار',
+  hide: 'إخفاء',
+  createAccount: 'إنشاء حساب',
+  toSignIn: 'لديك حساب؟ ادخل',
+  toSignUp: 'ليس لديك حساب؟ سجّل',
+  forgot: 'نسيت الرمز؟',
+  forgotHelp: (email: string) => `راسل النادي من بريدك الجامعي على ${email} وسنعيد ضبط رمزك.`,
+  privacy: (email: string) =>
+    'نحفظ بريدك الجامعي وكليتك وتخصصك وجنسك ومشاركتك في إنترلنك، لنحسب نتائجك ونتواصل معك إن فزت. ' +
+    'لا يظهر للناس إلا اسمك المستعار. لا يطّلع على بياناتك إلا عدد قليل من مسؤولي النادي، ' +
+    `وتُحذف بعد 12 شهرًا من انطلاق الحملة. للاستفسار: ${email}`,
+  details: 'التفاصيل',
+  privacyFull: (email: string) => [
+    'ما نحفظه: بريدك الجامعي (ومنه سنة التحاقك)، وكليتك وتخصصك، ومشاركتك في إنترلنك، وجنسك، ونتائج جولاتك. لا نحفظ اسمك الحقيقي ولا رقم جوالك ولا موقعك.',
+    'لماذا: لنحسب نتائج المسابقة، ونراسل الفائزين على بريدهم الجامعي، ونعرض أرقامًا عامة بلا أسماء.',
+    'من يراها: يرى الناس اسمك المستعار ونتيجتك فقط. أما بقية بياناتك فلا يراها إلا عدد قليل من مسؤولي النادي.',
+    'رمزك السري: محفوظ مشفّرًا، ولا يراه أحد، ولا حتى مسؤولو النادي.',
+    'الحذف: تُحذف بيانات الطلاب كلها بعد 12 شهرًا من انطلاق الحملة، ويمكنك حذف حسابك متى شئت من «حسابي».',
+    `للاستفسار: ${email}`,
+  ],
+
+  /** Errors under a field or a form (reason codes from account-rules.ts and the server). */
+  errors: {
+    badEmail: 'استخدم بريدك الجامعي',
+    badYear: 'تحقّق من رقمك الجامعي',
+    badPasscode: 'الرمز من 6 إلى 12 رقمًا',
+    weakPasscode: 'اختر رمزًا أصعب',
+    emailTaken: 'هذا البريد مسجّل. نسيت الرمز؟',
+    wrongPasscode: 'البريد أو الرمز غير صحيح',
+    samePasscode: 'هذا هو رمزك الحالي',
+    tooMany: 'حاول بعد دقيقة',
+    offline: 'تحتاج اتصالًا بالإنترنت',
+    failed: 'حدث خطأ، حاول مجددًا',
+    badProfile: 'تحقّق من اختياراتك',
+    incomplete: 'أكمل كل الخانات',
+  } as Record<string, string>,
+
+  profileTitle: 'بياناتك',
+  profileHint: 'تُحفظ مع حسابك ولا تظهر للناس',
+  college: 'الكلية',
+  major: 'التخصص',
+  interlink: 'هل أنت في برنامج إنترلنك؟',
+  yes: 'نعم',
+  no: 'لا',
+  gender: 'طالب أم طالبة؟',
+  male: 'طالب',
+  female: 'طالبة',
+  save: 'حفظ',
+  loading: 'جارٍ التحميل…',
+
+  nameTitle: 'اختر اسمك المستعار',
+  nameHint: 'يظهر في قائمة المتصدرين بدل اسمك الحقيقي',
+  moreNames: 'أسماء أخرى',
+  nameTaken: 'سبقك أحدهم إلى هذا الاسم، اختر غيره',
+  tooManyRenames: 'غيّرت اسمك 5 مرات اليوم. جرّب غدًا',
+  currentName: (name: string, left: number) => `اسمك الآن: ${name} · يمكنك تغييره ${left} مرات أخرى اليوم`,
+
+  accountTitle: 'حسابي',
+  changeName: 'غيّر الاسم',
+  editProfile: 'عدّل البيانات',
+  changePasscode: 'غيّر الرمز',
+  currentPasscode: 'الرمز الحالي',
+  newPasscode: 'الرمز الجديد',
+  passcodeSaved: 'تم تغيير الرمز ✓',
+  signOut: 'خروج',
+  unsent: 'لديك جولة لم تُرسل بعد. إن خرجت الآن فلن تُحتسب إلا إذا دخلت بهذا الحساب مجددًا خلال نصف ساعة.',
+  signOutAnyway: 'اخرج على أي حال',
+  stay: 'ابقَ',
+  deleteAccount: 'احذف حسابي',
+  deleteTitle: 'حذف الحساب',
+  deleteWarn: 'يُحذف بريدك وبياناتك واسمك المستعار نهائيًا. تبقى نقاط أثرك في المجموع، بلا اسم.',
+  deleteConfirm: 'احذف نهائيًا',
+  deleted: 'تم حذف حسابك',
+} as const;
