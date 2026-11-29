@@ -1,5 +1,5 @@
 // Offline cache for the reveal screen. Never caches /api/ (live data stays live).
-const CACHE = 'reveal-123e7f2694';
+const CACHE = 'reveal-51384c78da';
 const CORE = ["./", "assets/art/birdSit.webp", "assets/art/birdStand.webp", "assets/art/cup.webp", "assets/art/flying.webp", "assets/art/hands.webp", "assets/fonts/balooAr.woff2", "assets/fonts/balooLat.woff2", "assets/fonts/lalezarAr.woff2", "assets/fonts/lalezarLat.woff2", "index.html"];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));

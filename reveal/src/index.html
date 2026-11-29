@@ -449,7 +449,11 @@ function testEntries() {
 function setStatus(txt, ok) { const el = $('#dataStatus'); el.textContent = txt; el.className = 'status ' + (ok ? 'ok' : 'bad'); }
 function timeStr(ms) { return new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
 function describeData() {
-  if (!S.entries.length) return setStatus(S.src === 'live' ? 'لم تصل بيانات بعد' : 'لم تُحمّل بيانات بعد', false);
+  if (!S.entries.length) {
+    // connected but nobody has guessed yet is a success, not "no data"
+    if (S.src === 'live' && S.fetchedAt) return setStatus(`مباشر: متصل ✓ · 0 تخمين حتى الآن · آخر تحديث ${timeStr(S.fetchedAt)}`, true);
+    return setStatus(S.src === 'live' ? 'لم تصل بيانات بعد' : 'لم تُحمّل بيانات بعد', false);
+  }
   const lbl = { live: 'مباشر', csv: 'ملف', test: 'تجريبية', snap: 'آخر نسخة محفوظة' }[S.src] || S.src;
   setStatus(`${lbl}: ${S.entries.length} تخمين صالح · آخر تحديث ${timeStr(S.fetchedAt)}`, true);
 }
@@ -458,7 +462,7 @@ function setSource(src) {
   $$('#setup .pane').forEach(p => p.classList.toggle('on', p.dataset.pane === src));
   document.body.classList.toggle('testdata', src === 'test');
   if (src === 'test') { S.entries = testEntries(); S.fetchedAt = Date.now(); describeData(); }
-  else if (src === 'live') { S.entries = []; const snap = loadSnapshot(); if (snap && snap.src === 'live') { S.entries = snap.entries; S.fetchedAt = snap.fetchedAt; } describeData(); }
+  else if (src === 'live') { S.entries = []; S.fetchedAt = 0; const snap = loadSnapshot(); if (snap && snap.src === 'live') { S.entries = snap.entries; S.fetchedAt = snap.fetchedAt; } describeData(); }
   else { S.entries = []; describeData(); }
   store.set('reveal.src', src);
 }

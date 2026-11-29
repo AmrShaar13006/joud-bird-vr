@@ -18,9 +18,13 @@ VR game: nothing here is imported by the game, and the game build ignores this f
 
 ## Deploy
 
-The deployment uploads `api/entries.js` plus a build step that downloads this folder from GitHub at a
-pinned commit and serves `site/`. After changing anything here: `python3 build.py`, commit, push, then
-redeploy `joud-reveal` with the new commit SHA.
+The deployment uploads `api/entries.js`, `deploy/vercel.json` and `deploy/build.sh` (with `__COMMIT__`
+set to a commit SHA). The build step downloads `reveal/site` from GitHub at that commit and serves it.
+Project settings (saved on the Vercel project): build command `sh build.sh`, output directory `public`,
+no framework. After changing anything here: `python3 build.py`, commit, push, then deploy again with the
+new SHA. "Redeploy" in the Vercel dashboard rebuilds the same pinned commit.
+
+Local check: `SITE=1 node test/server.js`, then `python3 test/run.py` and `python3 test/run2.py`.
 
 Environment variables (Vercel → joud-reveal → Settings → Environment Variables, Production):
 
