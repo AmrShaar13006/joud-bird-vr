@@ -350,21 +350,29 @@ button {
 .board .num {
   direction: ltr;
 }
-.names {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  width: min(100%, 360px);
+.board.scrolls {
+  touch-action: pan-y;
 }
-.names button {
-  padding: 10px 4px;
-  border: 2px solid var(--butter);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--cream);
-  font: 700 17px var(--font);
+
+/* ---------- student accounts (phase 3) ---------- */
+/* The forms, choices and name cards are in account.css, loaded with the account screens. */
+/* Long screens scroll inside themselves (main.ts lets touchmove through on .scrolls). */
+.scrolls {
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
 }
-.names button[aria-pressed='true'] {
-  background: var(--butter);
-  color: var(--deep-green);
+button:disabled {
+  opacity: 0.55;
+}
+/* «سجّل لتُحتسب نتائجك» on home and after a guest round. */
+button.ghost.strong {
+  border-color: var(--butter);
+  color: var(--butter);
+}
+.nudge {
+  margin: 0;
+  max-width: 340px;
+  color: var(--butter);
+  font: 700 16px/1.5 var(--font);
 }

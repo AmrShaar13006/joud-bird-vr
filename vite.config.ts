@@ -19,13 +19,14 @@ function chunkModules(): Plugin {
     name: 'joud-chunk-modules',
     apply: 'build',
     writeBundle(_options, bundle) {
-      const out: Record<string, { imports: string[]; dynamicImports: string[]; modules: string[] }> = {};
+      const out: Record<string, { imports: string[]; dynamicImports: string[]; modules: string[]; css: string[] }> = {};
       for (const [file, chunk] of Object.entries(bundle)) {
         if (chunk.type !== 'chunk') continue;
         out[file] = {
           imports: chunk.imports,
           dynamicImports: chunk.dynamicImports,
           modules: chunk.moduleIds.map((id) => relative(process.cwd(), id).split('\\').join('/')),
+          css: [...(chunk.viteMetadata?.importedCss ?? [])], // a lazy chunk's own stylesheet
         };
       }
       const dir = resolve('.tmp/build');

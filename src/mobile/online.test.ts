@@ -49,6 +49,19 @@ const memory = (): KeyValue & { value: string | null } => {
 };
 
 describe('ticket pool', () => {
+  it('drops every ticket on clear, including one still on its way', async () => {
+    const t = new FakeTransport();
+    const pool = new Tickets(t, 'mobile-1', () => T0);
+    await pool.prefetch('normal');
+    const late = pool.prefetch('easy'); // issued to the account that is signing out
+    pool.clear();
+    await late;
+    expect(pool.has('normal')).toBe(false);
+    expect(pool.has('easy')).toBe(false);
+    await pool.prefetch('easy'); // the next account gets its own
+    expect(pool.take('easy')?.ticketId).toBe('t3');
+  });
+
   it('keeps one ticket ready per mode and hands it out once', async () => {
     const t = new FakeTransport();
     const pool = new Tickets(t, 'mobile-1', () => T0);

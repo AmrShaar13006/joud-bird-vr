@@ -36,6 +36,10 @@
         </label>
         <p id="home-best" class="best"></p>
         <button id="play-btn" class="primary" type="button"></button>
+        <div id="guest-row" class="row" hidden>
+          <button id="signup-btn" class="ghost strong" type="button"></button>
+          <button id="signin-btn" class="ghost" type="button"></button>
+        </div>
         <div class="row">
           <button id="board-btn" class="ghost" type="button" hidden></button>
           <button id="name-btn" class="ghost" type="button" hidden></button>
@@ -61,7 +65,9 @@
           <div class="impact"><dt id="over-impact-label"></dt><dd id="over-impact"></dd></div>
         </dl>
         <p id="over-status" class="status" hidden></p>
+        <p id="over-nudge" class="nudge" hidden></p>
         <button id="again-btn" class="primary" type="button"></button>
+        <button id="over-signup-btn" class="ghost strong" type="button" hidden></button>
         <div class="row">
           <button id="over-board-btn" class="ghost" type="button" hidden></button>
           <button id="over-home-btn" class="ghost" type="button"></button>
@@ -71,17 +77,162 @@
       <section id="board" class="screen" hidden>
         <h2 id="board-title"></h2>
         <p id="board-mode" class="label"></p>
-        <ol id="board-list" class="board"></ol>
+        <ol id="board-list" class="board scrolls"></ol>
         <p id="board-me" class="best"></p>
         <p id="board-total" class="tag"></p>
         <button id="board-back-btn" class="primary" type="button"></button>
       </section>
 
-      <section id="names" class="screen" hidden>
-        <h2 id="names-title"></h2>
-        <p id="names-hint" class="sub"></p>
-        <div id="names-grid" class="names"></div>
-        <button id="names-back-btn" class="ghost" type="button"></button>
+      <!-- Student accounts (phase 3): filled by src/mobile/account-ui.ts. -->
+      <section id="signup" class="screen form scrolls" hidden>
+        <h2 id="signup-title"></h2>
+        <form id="signup-form" novalidate>
+          <div class="field">
+            <label id="signup-email-label" for="signup-email"></label>
+            <input id="signup-email" name="email" type="email" inputmode="email" autocomplete="username"
+              autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" maxlength="100" />
+            <small id="signup-email-err" class="err" aria-live="polite"></small>
+          </div>
+          <div class="field">
+            <label id="signup-pass-label" for="signup-pass"></label>
+            <div class="pass">
+              <input id="signup-pass" name="passcode" type="password" inputmode="numeric" pattern="[0-9]*"
+                autocomplete="new-password" dir="ltr" maxlength="20" />
+              <button id="signup-pass-show" class="show" type="button"></button>
+            </div>
+            <small id="signup-pass-err" class="err" aria-live="polite"></small>
+          </div>
+          <p id="signup-warn" class="note"></p>
+          <p id="signup-privacy" class="note"></p>
+          <details id="signup-details" class="note">
+            <summary id="signup-details-sum"></summary>
+            <div id="signup-details-text"></div>
+          </details>
+          <p id="signup-msg" class="err" aria-live="polite"></p>
+          <button id="signup-submit" class="primary" type="submit"></button>
+        </form>
+        <div class="row">
+          <button id="signup-to-signin" class="ghost" type="button"></button>
+          <button id="signup-back" class="ghost" type="button"></button>
+        </div>
+      </section>
+
+      <section id="signin" class="screen form scrolls" hidden>
+        <h2 id="signin-title"></h2>
+        <form id="signin-form" novalidate>
+          <div class="field">
+            <label id="signin-email-label" for="signin-email"></label>
+            <input id="signin-email" name="email" type="email" inputmode="email" autocomplete="username"
+              autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" maxlength="100" />
+            <small id="signin-email-err" class="err" aria-live="polite"></small>
+          </div>
+          <div class="field">
+            <label id="signin-pass-label" for="signin-pass"></label>
+            <div class="pass">
+              <input id="signin-pass" name="passcode" type="password" inputmode="numeric" pattern="[0-9]*"
+                autocomplete="current-password" dir="ltr" maxlength="20" />
+              <button id="signin-pass-show" class="show" type="button"></button>
+            </div>
+          </div>
+          <p id="signin-msg" class="err" aria-live="polite"></p>
+          <button id="signin-submit" class="primary" type="submit"></button>
+        </form>
+        <button id="signin-forgot" class="link" type="button"></button>
+        <p id="signin-forgot-help" class="note" hidden></p>
+        <div class="row">
+          <button id="signin-to-signup" class="ghost" type="button"></button>
+          <button id="signin-back" class="ghost" type="button"></button>
+        </div>
+      </section>
+
+      <section id="profile" class="screen form scrolls" hidden>
+        <h2 id="profile-title"></h2>
+        <p id="profile-hint" class="note"></p>
+        <p id="profile-college-label" class="label"></p>
+        <div id="profile-colleges" class="choices"></div>
+        <p id="profile-major-label" class="label"></p>
+        <div id="profile-majors" class="choices wide"></div>
+        <p id="profile-interlink-label" class="label"></p>
+        <div id="profile-interlink" class="choices"></div>
+        <p id="profile-gender-label" class="label"></p>
+        <div id="profile-gender" class="choices"></div>
+        <p id="profile-msg" class="err" aria-live="polite"></p>
+        <button id="profile-save" class="primary" type="button"></button>
+        <button id="profile-back" class="ghost" type="button"></button>
+      </section>
+
+      <section id="name" class="screen form" hidden>
+        <h2 id="name-title"></h2>
+        <p id="name-hint" class="note"></p>
+        <p id="name-current" class="note"></p>
+        <div id="name-cards" class="cards"></div>
+        <p id="name-msg" class="err" aria-live="polite"></p>
+        <button id="name-more" class="ghost" type="button"></button>
+        <button id="name-back" class="ghost" type="button"></button>
+      </section>
+
+      <section id="account" class="screen form scrolls" hidden>
+        <h2 id="account-title"></h2>
+        <p id="account-name" class="sub"></p>
+        <p id="account-email" class="note mono"></p>
+        <p id="account-profile" class="note"></p>
+        <p id="account-msg" class="status" hidden></p>
+        <div id="account-unsent" class="warn" hidden>
+          <p id="account-unsent-text"></p>
+          <div class="row">
+            <button id="account-signout-anyway" class="ghost" type="button"></button>
+            <button id="account-stay" class="ghost" type="button"></button>
+          </div>
+        </div>
+        <div class="stack">
+          <button id="account-rename" class="ghost" type="button"></button>
+          <button id="account-edit" class="ghost" type="button"></button>
+          <button id="account-passcode" class="ghost" type="button"></button>
+          <button id="account-signout" class="ghost" type="button"></button>
+          <button id="account-delete" class="ghost danger" type="button"></button>
+        </div>
+        <button id="account-back" class="primary" type="button"></button>
+      </section>
+
+      <section id="passcode" class="screen form scrolls" hidden>
+        <h2 id="passcode-title"></h2>
+        <form id="passcode-form" novalidate>
+          <input id="passcode-email" name="email" type="email" autocomplete="username" hidden />
+          <div class="field">
+            <label id="passcode-current-label" for="passcode-current"></label>
+            <input id="passcode-current" type="password" inputmode="numeric" pattern="[0-9]*"
+              autocomplete="current-password" dir="ltr" maxlength="20" />
+          </div>
+          <div class="field">
+            <label id="passcode-next-label" for="passcode-next"></label>
+            <div class="pass">
+              <input id="passcode-next" type="password" inputmode="numeric" pattern="[0-9]*"
+                autocomplete="new-password" dir="ltr" maxlength="20" />
+              <button id="passcode-next-show" class="show" type="button"></button>
+            </div>
+            <small id="passcode-next-err" class="err" aria-live="polite"></small>
+          </div>
+          <p id="passcode-warn" class="note"></p>
+          <p id="passcode-msg" class="err" aria-live="polite"></p>
+          <button id="passcode-submit" class="primary" type="submit"></button>
+        </form>
+        <button id="passcode-back" class="ghost" type="button"></button>
+      </section>
+
+      <section id="delete" class="screen form scrolls" hidden>
+        <h2 id="delete-title"></h2>
+        <p id="delete-warn" class="warn"></p>
+        <form id="delete-form" novalidate>
+          <input id="delete-email" name="email" type="email" autocomplete="username" hidden />
+          <div class="field">
+            <label id="delete-pass-label" for="delete-pass"></label>
+            <input id="delete-pass" type="password" inputmode="numeric" pattern="[0-9]*"
+              autocomplete="current-password" dir="ltr" maxlength="20" />
+          </div>
+          <p id="delete-msg" class="err" aria-live="polite"></p>
+          <button id="delete-submit" class="primary danger" type="submit"></button>
+        </form>
+        <button id="delete-back" class="ghost" type="button"></button>
       </section>
 
       <section id="rotate" class="screen" hidden>
