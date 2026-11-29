@@ -3,6 +3,7 @@
 
 import { MODES, type Mode } from '../core/config';
 import type { Game } from '../core/game';
+import type { AccountScreen } from './account';
 import { M } from './strings';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
@@ -21,15 +22,17 @@ export interface UiHandlers {
   onHome(): void;
   onMute(): void;
   onBoard(): void;
-  onNames(): void;
+  /** The name button: the account screen (or the profile, if it isn't complete). */
+  onAccount(): void;
+  onSignUp(): void;
+  onSignIn(): void;
   onBack(): void;
-  onPickName(nicknameId: number): void;
 }
 
 /** Where a finished ranked round stands with the server. */
 export type OverStatus = 'verifying' | 'verified' | 'rejected' | 'queued' | null;
 /** A screen shown over home or game over. */
-export type Overlay = 'board' | 'names' | null;
+export type Overlay = 'board' | AccountScreen | null;
 
 export interface BoardView {
   rows: { rank: number; nickname: string; score: number }[];
@@ -49,14 +52,22 @@ export interface UiContext {
   multiplier: (m: Mode) => number;
   impact: number;
   landscape: boolean;
-  /** Ranked play is possible (server configured): show the leaderboard and name buttons. */
+  /** The server is configured: show the leaderboard (and accounts). */
   online: boolean;
+  /** Nobody is signed in on this phone: rounds are guest rounds. */
+  guest: boolean;
+  /** Sign-up and sign-in are open in this build (VITE_ACCOUNTS=1): guests are invited to sign up. */
+  signUpOpen: boolean;
+  /** The last round was a guest round. */
+  lastGuest: boolean;
   /** This round asked for ranked but had no ticket, so it is practice. */
   offlineRound: boolean;
   status: OverStatus;
   overlay: Overlay;
-  /** «nickname tag», or null before one is picked. */
-  nickname: string | null;
+  /** The name button's label for a signed-in student, or null to hide it. */
+  accountLabel: string | null;
+  /** Game over after a guest round: what it would have added («لو كنت مسجّلًا…»). */
+  nudge: string | null;
 }
 
 export class MobileUi {
@@ -72,8 +83,6 @@ export class MobileUi {
   private readonly over = $('over');
   private readonly rotate = $('rotate');
   private readonly board = $('board');
-  private readonly names = $('names');
-  private readonly nameButtons: HTMLButtonElement[] = [];
   private readonly modeButtons = new Map<Mode, HTMLButtonElement>();
   private readonly practice = $<HTMLInputElement>('practice');
   readonly debug = $('debug');
@@ -104,18 +113,9 @@ export class MobileUi {
     $('over-board-btn').textContent = M.leaderboard;
     $('board-title').textContent = M.leaderboard;
     $('board-back-btn').textContent = M.back;
-    $('names-title').textContent = M.chooseName;
-    $('names-hint').textContent = M.nameHint;
-    $('names-back-btn').textContent = M.back;
-    const grid = $('names-grid');
-    M.nicknames.forEach((label, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = label;
-      b.addEventListener('click', () => h.onPickName(i + 1));
-      grid.appendChild(b);
-      this.nameButtons.push(b);
-    });
+    $('signup-btn').textContent = M.signUpCta;
+    $('signin-btn').textContent = M.signIn;
+    $('over-signup-btn').textContent = M.signUpNow;
 
     const modes = $('modes');
     for (const m of MODES) {
@@ -136,9 +136,11 @@ export class MobileUi {
     $('mute-btn').addEventListener('click', () => h.onMute());
     $('board-btn').addEventListener('click', () => h.onBoard());
     $('over-board-btn').addEventListener('click', () => h.onBoard());
-    $('name-btn').addEventListener('click', () => h.onNames());
+    $('name-btn').addEventListener('click', () => h.onAccount());
+    $('signup-btn').addEventListener('click', () => h.onSignUp());
+    $('signin-btn').addEventListener('click', () => h.onSignIn());
+    $('over-signup-btn').addEventListener('click', () => h.onSignUp());
     $('board-back-btn').addEventListener('click', () => h.onBack());
-    $('names-back-btn').addEventListener('click', () => h.onBack());
   }
 
   /** Fill the leaderboard screen. Names are text nodes: never parsed as HTML. */
@@ -166,11 +168,6 @@ export class MobileUi {
     $('board-total').textContent = view.total === null ? '' : `${M.impactTotal}: ${view.total}`;
   }
 
-  /** Mark the current nickname in the picker. */
-  showNames(selected: number | null): void {
-    this.nameButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === selected)));
-  }
-
   /** Short "+N" above the score. */
   showPop(text: string): void {
     this.pop.textContent = text;
@@ -184,14 +181,13 @@ export class MobileUi {
     const shown = ctx.landscape ? 'rotate' : ctx.overlay && (s === 'attract' || s === 'gameOver') ? ctx.overlay : s;
     this.rotate.hidden = !ctx.landscape;
     this.board.hidden = shown !== 'board';
-    this.names.hidden = shown !== 'names';
     this.home.hidden = shown !== 'attract';
     this.paused.hidden = shown !== 'paused';
     this.over.hidden = shown !== 'gameOver';
     this.hud.hidden = !(shown === 'ready' || shown === 'playing');
     this.tapHint.hidden = shown !== 'ready';
     this.practiceBadge.hidden = !(ctx.practice && (shown === 'ready' || shown === 'playing'));
-    this.practiceBadge.textContent = ctx.offlineRound ? M.offlinePractice : M.practiceRound;
+    this.practiceBadge.textContent = ctx.lastGuest ? M.guestRound : ctx.offlineRound ? M.offlinePractice : M.practiceRound;
 
     if (game.score !== this.lastScore) {
       this.lastScore = game.score;
@@ -201,17 +197,23 @@ export class MobileUi {
     if (shown === 'attract') {
       for (const [m, b] of this.modeButtons) b.setAttribute('aria-pressed', String(m === ctx.mode));
       this.practice.checked = ctx.practice;
-      $('home-best').textContent = ctx.practice ? M.practiceHint : M.best(ctx.best);
+      $('practice-row').hidden = ctx.guest;
+      $('home-best').textContent = ctx.guest ? '' : ctx.practice ? M.practiceHint : M.best(ctx.best);
       $('mute-btn').textContent = ctx.muted ? M.soundOff : M.soundOn;
       $('board-btn').hidden = !ctx.online;
+      $('guest-row').hidden = !(ctx.guest && ctx.signUpOpen);
       const nameBtn = $('name-btn');
-      nameBtn.hidden = !ctx.online;
-      nameBtn.textContent = ctx.nickname ? M.myName(ctx.nickname) : M.chooseName;
+      nameBtn.hidden = ctx.accountLabel === null;
+      nameBtn.textContent = ctx.accountLabel ?? '';
     } else if (shown === 'gameOver') {
       $('over-score').textContent = String(game.score);
       $('over-flowers').textContent = String(game.flowers);
       $('over-impact').textContent = ctx.lastPractice ? '—' : String(ctx.impact);
-      $('over-title').textContent = ctx.lastPractice ? M.practiceRound : M.roundOver;
+      $('over-title').textContent = ctx.lastGuest ? M.roundOver : ctx.lastPractice ? M.practiceRound : M.roundOver;
+      const nudge = $('over-nudge');
+      nudge.hidden = ctx.nudge === null;
+      nudge.textContent = ctx.nudge ?? '';
+      $('over-signup-btn').hidden = !(ctx.lastGuest && ctx.signUpOpen);
       $('over-board-btn').hidden = !ctx.online;
       const status = $('over-status');
       status.hidden = ctx.status === null;
@@ -226,8 +228,12 @@ export class MobileUi {
               : ctx.status === 'queued'
                 ? M.queued
                 : '';
-      $('over-line').textContent = ctx.lastPractice
-        ? M.practiceHint
+      $('over-line').textContent = ctx.lastGuest
+        ? ctx.signUpOpen
+          ? M.guestNudge
+          : M.guestRound
+        : ctx.lastPractice
+          ? M.practiceHint
         : game.newBest
           ? M.newBest
           : game.score >= 10

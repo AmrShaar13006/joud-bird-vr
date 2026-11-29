@@ -12,7 +12,11 @@ Safari, Node and Deno (the runtime of Supabase Edge Functions).
 - **Reused from `src/scene`:** `Bird` (joud.glb with code-built glasses and legs), the flower
   strip, the brand colours, `Sfx` and `randomSeed`.
 - **Files:** `view.ts` draws the lane with an orthographic camera. `ui.ts` holds the DOM screens.
-  Every string is in `strings.ts`.
+  Every string is in `strings.ts`, except the account screens' (`account-strings.ts`).
+  - **Student accounts:** `account.ts` (what comes before «العب», name cards, the riyal figure)
+    and `account-check.ts` (field errors, `get_me`) are plain logic, unit-tested in Node.
+    `account-ui.ts` with `account-strings.ts` and `account.css` is the account screens, a lazy
+    chunk that loads only when one is opened. `net.ts` is the only file that talks to the server.
 - **Layout:**
   - On a phone the canvas fills the screen, and the HUD respects the safe-area insets.
   - On desktop the page shows a centred 9:16 frame.
@@ -21,7 +25,8 @@ Safari, Node and Deno (the runtime of Supabase Edge Functions).
   - `pointerdown` on the play area, or Space/ArrowUp, sends `flap`. Esc/P pauses, Enter starts.
     Everything goes through the `InputBus`.
   - `touch-action: none`, and no selection, long-press menu, double-tap zoom, pull-to-refresh
-    or overscroll.
+    or overscroll. Form fields are the exception: they keep selection, paste and autofill, and
+    keys typed in them never reach the game. Long screens scroll inside themselves (`.scrolls`).
 - **Loop:**
   - Each `requestAnimationFrame` drains the bus, then calls `game.advance(dt)`.
   - The view interpolates between the state before the last step (`game.beforeStep` →
@@ -179,6 +184,26 @@ Everything here is render-only: `src/core` is untouched, so it never changes a r
 - Clearly labelled: a «جولة تدريب» badge during play, «جولة تدريب» as the game-over title, and
   no impact points.
 - Never submitted, never logged as ranked, never counted as a best score.
+
+### Guests and students (phase 3; server side in `docs/server.md`)
+Accounts are on only in builds made with `VITE_ACCOUNTS=1` (the sign-up switch). Without it,
+everyone plays as a guest and nobody is invited to sign up.
+- **Guests** play at once, with no account and no network: the page never talks to the server
+  for a guest, and supabase-js isn't loaded. Every guest round is practice, marked
+  «ضيف: النتيجة لا تُحتسب». Game over shows what the round would have added, in impact points and
+  riyals, at the rate on the active `events` row (one plain read, cached on the phone).
+- **Home:** a guest sees «سجّل لتُحتسب نتائجك» and «دخول» under «العب». A student sees their name,
+  which opens «حسابي».
+- **Before ranked play:** «العب» asks for the profile, then the name, then starts the round.
+  Practice never asks.
+- **Screens:** sign-up, sign-in, profile, name, account, change passcode, delete. Emails and
+  passcodes are typed left to right; fields are 16 px or larger, so iPhones don't zoom, and carry
+  autocomplete hints for password managers.
+- **Name cards:** three names drawn on the phone from the public lists. «أسماء أخرى» draws three
+  more, with no server call and no limit. A name taken meanwhile brings three new cards.
+- **Sign-out:** unsent runs are kept under the account that played them. Sign-out tries to send
+  them first and warns if it can't; they go when the same student signs in again before their
+  tickets expire.
 
 ## Rulesets (`src/core/ruleset.ts`)
 A `Ruleset` holds everything that affects a result: id, step, max ticks, the per-mode `Config`

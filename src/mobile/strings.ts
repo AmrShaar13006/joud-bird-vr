@@ -52,14 +52,21 @@ export const M = {
   boardEmpty: 'لا توجد نتائج بعد',
   boardOffline: 'تحتاج اتصالًا لعرض المتصدرين',
   back: 'رجوع',
+
+  // Student accounts (phase 3, docs/server.md). Guests play, but only accounts count.
+  guestRound: 'ضيف: النتيجة لا تُحتسب',
+  signUpCta: 'سجّل لتُحتسب نتائجك',
+  signUpNow: 'سجّل الآن',
+  signIn: 'دخول',
+  myAccount: 'حسابي',
+  completeAccount: 'أكمل حسابك',
   chooseName: 'اختر اسمك',
-  nameHint: 'يظهر اسمك ورقمه في قائمة المتصدرين',
   myName: (name: string) => `اسمك: ${name}`,
-  /** Fixed list, ids 1–24 in this order (= public.nicknames in supabase/migrations). */
-  nicknames: [
-    'وردة', 'زهرة', 'ياسمينة', 'نرجسة', 'خزامى', 'بنفسجة',
-    'سوسنة', 'أقحوانة', 'نخلة', 'غيمة', 'نجمة', 'هلال',
-    'بذرة', 'ثمرة', 'غصن', 'ورقة', 'ندى', 'نسمة',
-    'قطرة', 'ريشة', 'جناح', 'عصفور', 'حمامة', 'بلبل',
-  ] as readonly string[],
+  guestNudge: 'سجّل لتُحتسب جولاتك القادمة',
+  /** What a guest round would have added, e.g. «… 46 نقطة أثر (0.46 ريال للتبرع)». */
+  guestWorth: (points: number, riyals: string | null) =>
+    riyals === null
+      ? `لو كنت مسجّلًا لأضافت هذه الجولة ${points} نقطة أثر`
+      : `لو كنت مسجّلًا لأضافت هذه الجولة ${points} نقطة أثر (${riyals} ريال للتبرع)`,
+
 } as const;
