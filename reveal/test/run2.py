@@ -30,7 +30,7 @@ async def main():
         print('screen:', await pg.evaluate("document.querySelector('.screen.on').id"), '| name:', await pg.inner_text('#winName'), '| exact class:', await pg.evaluate("document.querySelector('#s-win').className"))
         z = await pg.evaluate("[getComputedStyle(document.querySelector('#petals')).zIndex, getComputedStyle(document.querySelector('#winName')).zIndex]"); print('z:', z)
         # 2) live, then the server goes down at the freeze
-        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
         await pg.click('label:has(input[value=live]) span'); await pg.fill('#apiToken','joud'); await pg.click('#btnTest'); await pg.wait_for_timeout(1200)
         print('live status:', await pg.inner_text('#dataStatus'))
         await pg.check('#optCrowd'); await pg.check('#optRev')
@@ -47,6 +47,8 @@ async def main():
         await pg.keyboard.press('PageDown'); await pg.wait_for_timeout(1000)
         await pg.reload(); await pg.wait_for_timeout(800)
         print('after reload, setup visible:', await pg.evaluate("document.body.classList.contains('setup')"), '| revenue kept:', await pg.evaluate("window.__reveal.S.revenue"))
+        print('after reload, on screen:', await pg.evaluate("document.querySelector('.screen.on')?.id"))
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
         # 4) test data mode shows the badge
         await pg.click('label:has(input[value=test]) span'); await pg.wait_for_timeout(200)
         print('test status:', await pg.inner_text('#dataStatus'), '| badge class:', await pg.evaluate("document.body.className"))

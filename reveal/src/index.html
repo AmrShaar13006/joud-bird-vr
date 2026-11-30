@@ -168,6 +168,25 @@ body.setup #stage{display:none}
 #setup kbd{font:700 14px ui-monospace,monospace;background:var(--cream);border:1px solid var(--peach);border-radius:6px;padding:1px 7px;direction:ltr;display:inline-block}
 #setup .pane{display:none}#setup .pane.on{display:block}
 #setup .match{font-weight:800;margin-top:8px}
+/* presenter controls (vMix-friendly: big click targets, dims when idle) */
+#dock{position:fixed;left:22px;bottom:22px;z-index:60;display:flex;align-items:center;gap:14px;padding:12px;border-radius:999px;
+  background:rgba(18,30,18,.7);box-shadow:0 10px 30px rgba(0,0,0,.25);direction:rtl;opacity:0;transition:opacity .35s;user-select:none;-webkit-user-select:none}
+#dock.awake,body.dock-always #dock{opacity:1}
+body.setup #dock,body.dock-off #dock{display:none}
+#dock button{flex:none;width:100px;height:100px;border-radius:50%;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:transform .12s,background .2s;-webkit-tap-highlight-color:transparent}
+#dock button svg{width:46px;height:46px}
+#dock .nx{background:var(--yellow,#F8EA9B);color:#33582F}
+#dock .pv{background:rgba(245,238,231,.16);color:#F5EEE7}
+#dock button:active,#dock button.hit{transform:scale(.9)}
+#dock button[disabled]{opacity:.3;cursor:default}
+#dock .info{width:330px;text-align:center;color:#F5EEE7;line-height:1.25}
+#dock .info b{display:block;font:700 27px/1.25 var(--text)}
+#dock .info span{display:block;font:500 19px/1.3 var(--text);opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dock .dots{display:flex;gap:7px;justify-content:center;margin-top:8px;direction:rtl}
+#dock .dots i{width:11px;height:11px;border-radius:6px;background:rgba(245,238,231,.28);transition:all .25s}
+#dock .dots i.done{background:rgba(245,238,231,.75)}
+#dock .dots i.on{width:30px;background:#F8EA9B}
 </style>
 </head>
 <body class="setup">
@@ -237,6 +256,11 @@ body.setup #stage{display:none}
 </div></div>
 
 <!-- ================= show ================= -->
+<div id="dock" aria-label="التحكم بالعرض">
+  <button class="pv" id="dockPrev" title="السابق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  <div class="info"><b id="dockNow">الانتظار</b><span id="dockNext">التالي: إغلاق التخمين</span><div class="dots" id="dockDots"></div></div>
+  <button class="nx" id="dockNext2" title="التالي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+</div>
 <div id="stage">
   <div class="badge-test">بيانات تجريبية</div>
 
@@ -710,6 +734,7 @@ function enter(name, sub = 0) {
   if (name === 'crowd') runCrowd();
   if (name === 'pod') { const n = renderPodium(sub); if (sub >= 0) { const p = podiumPlan().plan[sub]; p && p.part === 'name' ? hit() : (p && p.k === 1 ? roll() : tick()); } }
   if (name === 'win') runWinner();
+  dockUpdate();
 }
 function needsRevenue(name) { return ['rev', 'crowd', 'pod', 'win'].includes(name); }
 async function next() {
@@ -732,7 +757,7 @@ function startShow(resume) {
   checkRevenue(); S.sound = $('#optSound').checked;
   if (!S.entries.length && S.src !== 'live') { setStatus('حمّل البيانات أولًا', false); return; }
   document.body.classList.remove('setup'); fit();
-  try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } catch {}
+  try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch {}
   ac();
   const pos = resume ? store.sget('reveal.pos', null) : null;
   if (pos && STEPS.includes(pos.name) && pos.name !== 'wait') {
@@ -751,13 +776,102 @@ function toSetup() {
 addEventListener('keydown', e => {
   if (document.body.classList.contains('setup')) return;
   const k = e.key;
-  if ([' ', 'Enter', 'ArrowRight', 'PageDown', 'ArrowDown'].includes(k)) { e.preventDefault(); next(); }
-  else if (['ArrowLeft', 'PageUp', 'ArrowUp', 'Backspace'].includes(k)) { e.preventDefault(); prev(); }
-  else if (k === 'Escape') { e.preventDefault(); toSetup(); }
+  if ([' ', 'Enter', 'ArrowRight', 'PageDown', 'ArrowDown'].includes(k)) { e.preventDefault(); nav(1); }
+  else if (['ArrowLeft', 'PageUp', 'ArrowUp', 'Backspace'].includes(k)) { e.preventDefault(); nav(-1); }
+  else if (k === 'Escape') { e.preventDefault(); if (performance.now() - escAt < 1600) toSetup(); else { escAt = performance.now(); dockFlash('اضغط Esc مرة ثانية لفتح لوحة التشغيل'); } }
   else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
   else if (k === 's' || k === 'S') { S.sound = !S.sound; $('#optSound').checked = S.sound; store.set('reveal.optSound', S.sound); notice(S.sound ? 'الصوت: يعمل' : 'الصوت: مكتوم', 1500); }
 });
 document.addEventListener('fullscreenchange', fit);
+
+/* ---------- presenter controls: buttons, vMix URL commands, reload-safe ---------- */
+const LABEL = { wait: 'الانتظار', closed: 'إغلاق التخمين', rev: 'رقم الإيرادات', crowd: 'توزيع التخمينات', pod: 'المراكز', win: 'الفائز', thanks: 'الشكر' };
+const PLACE = { 1: 'الأول', 2: 'الثاني', 3: 'الثالث' };
+let navAt = -1e9, navBusy = false, escAt = -1e9, wakeT = 0, flashT = 0, downAwake = false;
+const dockReady = () => document.body.classList.contains('dock-always') || downAwake;
+function podLabel(sub) {
+  try { const p = podiumPlan().plan[sub]; if (p) return `المركز ${PLACE[p.k] || p.k} · ${p.part === 'name' ? 'الاسم' : 'التخمين'}`; } catch {}
+  return LABEL.pod;
+}
+function nextLabel() {
+  const steps = stepsEnabled(), cur = steps[S.step];
+  if (cur === 'pod') { try { if (S.sub < podiumPlan().plan.length - 1) return podLabel(S.sub + 1); } catch {} }
+  const n = steps[S.step + 1];
+  return n ? (n === 'pod' ? podLabel(0) : LABEL[n]) : '';
+}
+function dockUpdate() {
+  const steps = stepsEnabled(), cur = steps[S.step];
+  if (!cur) return;
+  $('#dockNow').textContent = cur === 'pod' ? podLabel(S.sub) : LABEL[cur];
+  if (!flashT) { const n = nextLabel(); $('#dockNext').textContent = n ? 'التالي: ' + n : 'نهاية العرض'; }
+  $('#dockDots').innerHTML = steps.map((s, i) => `<i class="${i === S.step ? 'on' : i < S.step ? 'done' : ''}"></i>`).join('');
+  $('#dockPrev').disabled = S.step <= 0 && !(cur === 'pod' && S.sub > 0);
+  $('#dockNext2').disabled = !nextLabel();
+}
+function dockWake(ms = 3000) { const d = $('#dock'); d.classList.add('awake'); clearTimeout(wakeT); wakeT = setTimeout(() => d.classList.remove('awake'), ms); }
+function dockFlash(msg, ms = 2600) {
+  $('#dockNext').textContent = msg; dockWake(ms + 400);
+  clearTimeout(flashT); flashT = setTimeout(() => { flashT = 0; dockUpdate(); }, ms);
+}
+// one entry point for every control; ignores double clicks / bouncing remotes
+async function nav(dir) {
+  if (document.body.classList.contains('setup')) return;
+  const now = performance.now();
+  if (navBusy || now - navAt < 550) return;
+  navAt = now; navBusy = true;
+  try { dir > 0 ? await next() : prev(); } finally { navBusy = false; dockUpdate(); }
+}
+async function jump(name) {
+  const steps = stepsEnabled();
+  if (!steps.includes(name) || document.body.classList.contains('setup')) return;
+  const now = performance.now();
+  if (navBusy || now - navAt < 550) return;
+  navAt = now; navBusy = true;
+  try {
+    const cur = steps[S.step];
+    if (cur === name) return;
+    if (cur === 'wait' && name !== 'wait') await freeze();
+    if (needsRevenue(name) && !(S.revenue > 0)) return notice('أدخل الرقم الحقيقي من لوحة التشغيل');
+    if (!['wait', 'closed'].includes(name) && !data().length) return notice('ما فيه تخمينات صالحة');
+    enter(name, 0);
+  } finally { navBusy = false; dockUpdate(); }
+}
+function setDock(on) { document.body.classList.toggle('dock-off', !on); store.set('reveal.dock', on ? 'on' : 'off'); }
+// Commands for vMix "BrowserNavigate": https://reveal.talaatna-joud.com/#next (or /%23next)
+async function command(raw) {
+  let c = '';
+  try { c = decodeURIComponent(raw || ''); } catch { c = raw || ''; }
+  c = c.replace(/^[/#]+/, '').trim().toLowerCase();
+  if (!c) return;
+  if (c === 'hide') return setDock(false);
+  if (c === 'show') { setDock(true); return dockWake(); }
+  if (c.startsWith('revenue=')) {
+    const v = parseAmount(c.slice(8));
+    if (v > 0) { $('#rev1').value = String(v); $('#rev2').value = String(v); checkRevenue(); dockFlash('✓ تم حفظ الرقم الحقيقي'); }
+    return;
+  }
+  if (c === 'setup') { if (!document.body.classList.contains('setup')) toSetup(); return; }
+  if (document.body.classList.contains('setup')) {
+    if (!store.sget('reveal.pos', null)) return;          // nothing to resume yet
+    startShow(true);
+  }
+  if (c === 'next') return nav(1);
+  if (c === 'prev' || c === 'back') return nav(-1);
+  if (LABEL[c]) return jump(c);
+}
+function takeCommand() {
+  // "#next" (normal) or "/%23next" (shortcut value not decoded): read it, then clear it so the same command can be sent again
+  const fromPath = /%23|#/.test(location.pathname) ? location.pathname.split(/%23|#/i).pop() : '';
+  const raw = location.hash ? location.hash.slice(1) : fromPath;
+  if (!raw) return;
+  history.replaceState(null, '', '/' + location.search);
+  command(raw);
+}
+addEventListener('hashchange', takeCommand);
+$('#dockNext2').addEventListener('click', e => { e.stopPropagation(); if (!dockReady()) return dockWake(); dockWake(); e.currentTarget.classList.add('hit'); setTimeout(() => $('#dockNext2').classList.remove('hit'), 140); nav(1); });
+$('#dockPrev').addEventListener('click', e => { e.stopPropagation(); if (!dockReady()) return dockWake(); dockWake(); e.currentTarget.classList.add('hit'); setTimeout(() => $('#dockPrev').classList.remove('hit'), 140); nav(-1); });
+addEventListener('pointerdown', () => { downAwake = $('#dock').classList.contains('awake'); if (!document.body.classList.contains('setup')) dockWake(); }, { capture: true, passive: true });
+addEventListener('pointermove', () => { if (!document.body.classList.contains('setup')) dockWake(); }, { passive: true });
 
 /* boot */
 (function boot() {
@@ -769,7 +883,13 @@ document.addEventListener('fullscreenchange', fit);
   const pos = store.sget('reveal.pos', null);
   if (pos && pos.name !== 'wait') { $('#btnGo').textContent = 'تابع العرض من حيث توقفت'; $('#btnGo').dataset.resume = '1'; $('#btnRestart').style.display = ''; }
   fit();
-  window.__reveal = { S, next, prev, enter, ranking, cleanEntries, entriesFromTable, parseDelimited, parseAmount, startShow, setSource };
+  const q = new URLSearchParams(location.search);
+  if (q.get('controls') === 'off' || (!q.get('controls') && store.get('reveal.dock', 'on') === 'off')) document.body.classList.add('dock-off');
+  if (q.get('controls') === 'always') document.body.classList.add('dock-always');
+  // a reload mid-show (vMix BrowserReload, crash, full navigation) goes straight back on air instead of showing the setup panel
+  if (pos && STEPS.includes(pos.name)) $('#btnGo').dataset.resume = '1', startShow(true);
+  takeCommand();
+  window.__reveal = { S, next, prev, enter, ranking, cleanEntries, entriesFromTable, parseDelimited, parseAmount, startShow, setSource, nav, jump, command };
 })();
 
 /* hosted copy: keep page + art cached so a reload works without internet */

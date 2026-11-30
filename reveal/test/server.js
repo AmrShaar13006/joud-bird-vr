@@ -44,7 +44,10 @@ http.createServer(async (req, res) => {
   if (process.env.SITE === '1') { // serve the hosted build (site/) like Vercel would
     const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain' };
     let f = path.join(__dirname, '../site', u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname));
-    if (!f.startsWith(path.join(__dirname, '../site')) || !fs.existsSync(f)) { console.log('404', u.pathname); res.writeHead(404); return res.end(); }
+    if (!f.startsWith(path.join(__dirname, '../site')) || !fs.existsSync(f)) {
+      if (!path.extname(u.pathname) && !u.pathname.startsWith('/api/')) f = path.join(__dirname, '../site/index.html'); // same as the Vercel rewrite
+      else { console.log('404', u.pathname); res.writeHead(404); return res.end(); }
+    }
     res.setHeader('content-type', types[path.extname(f)] || 'application/octet-stream');
     return res.end(fs.readFileSync(f));
   }

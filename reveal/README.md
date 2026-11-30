@@ -37,6 +37,17 @@ Environment variables (Vercel → joud-reveal → Settings → Environment Varia
 
 Env changes apply only after a redeploy.
 
+## Operating it in vMix (Web Browser input)
+
+- **Mouse:** click anywhere on the input in vMix (Preview or Output) to reveal the controls (bottom-left), then click
+  «التالي» / «السابق». They fade out after 3 s; a press while they are hidden only reveals them.
+  `?controls=always` keeps them visible, `?controls=off` removes them (stored per browser).
+- **vMix shortcuts (no keyboard focus needed):** function `BrowserNavigate`, Input = the browser input, Value =
+  `https://reveal.talaatna-joud.com/%23next` (`%23` is `#`). Commands: `next`, `prev`, `wait`, `closed`, `rev`,
+  `crowd`, `pod`, `win`, `thanks`, `hide`, `show`, `setup`, `revenue=187450`.
+- **Keyboard** (only with «Keyboard Enabled» on the input): Space / → / PageDown next, ← / PageUp back, Esc twice = setup.
+- A reload mid-show goes straight back to the current screen; the setup panel never appears on air by itself.
+
 ## Offline
 
 The hosted page caches itself and its art (service worker), so a reload works without internet after
