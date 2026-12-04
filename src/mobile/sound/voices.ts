@@ -14,7 +14,8 @@ export interface Kit {
 /**
  * Gain of each voice, tuned with `npm run sound:samples` so the effects land near the same
  * loudness in the game. The flap is the first version's tone at half its old loudness against the
- * chime (6 dB lower: Amr found it a little loud); the button tick sits lower. Change loudness here only.
+ * chime (6 dB lower: Amr found it a little loud); the button tick sits lower, and the breeze
+ * lower still (halved on 29 Nov 2026 at Amr's ask). Change loudness here only.
  */
 export const LOUD = {
   flap: 0.17,
@@ -27,7 +28,7 @@ export const LOUD = {
   doum: 0.4,
   tick: 0.11,
   frame: 0.32,
-  breeze: 0.05,
+  breeze: 0.025,
 } as const;
 
 /** Flap voices: a setting, so flap-sound items can add more later. 'classic' is the first version's. */
