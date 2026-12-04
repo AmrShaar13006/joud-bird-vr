@@ -35,6 +35,8 @@ export interface Verdict {
 
 /** Thrown by a transport when it is worth trying again later (offline, 5xx, signed out). */
 export class RetryLater extends Error {}
+/** issue-run refused: the account has no complete profile or no name yet (403 needsProfile). */
+export class NeedsProfile extends RetryLater {}
 
 export interface Transport {
   issue(mode: Mode): Promise<ServerTicket>;
@@ -54,6 +56,8 @@ export const OUTBOX_MAX = 5;
 export class Tickets {
   private readonly ready = new Map<Mode, ServerTicket>();
   private readonly pending = new Set<Mode>();
+  /** Bumped by clear(): a ticket still on its way for the previous account is dropped. */
+  private generation = 0;
 
   constructor(
     private readonly transport: Transport,
@@ -68,16 +72,26 @@ export class Tickets {
   /** Fetch a ticket for `mode` in the background unless one is ready or on its way. */
   prefetch(mode: Mode): Promise<void> {
     if (this.usable(this.ready.get(mode)) || this.pending.has(mode)) return Promise.resolve();
+    const generation = this.generation;
     this.pending.add(mode);
     return this.transport
       .issue(mode)
       .then((t) => {
-        if (t.mode === mode) this.ready.set(mode, t);
+        if (t.mode === mode && generation === this.generation) this.ready.set(mode, t);
       })
       .catch(() => {
-        // offline or rate-limited: the next round is practice; we try again later
+        // offline, rate-limited or no profile yet: the next round is practice; we try again later
       })
-      .finally(() => this.pending.delete(mode));
+      .finally(() => {
+        if (generation === this.generation) this.pending.delete(mode);
+      });
+  }
+
+  /** Forget every ticket: they belong to the account that is signing out. */
+  clear(): void {
+    this.generation++;
+    this.ready.clear();
+    this.pending.clear();
   }
 
   /** The ready ticket for `mode` (removed from the pool), or null: play practice instead. */

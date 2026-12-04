@@ -51,6 +51,10 @@ pids/
 test-results/
 playwright-report/
 
+# Blender build preview (tools/blender/build_joud.py)
+tools/blender/joud-v2-atlas.png
+tools/blender/*.blend1
+
 # Joud brand source files: licensed artwork, local only (the .ai is 152 MB)
 docs/brand/*.ai
 docs/brand/*.pdf
