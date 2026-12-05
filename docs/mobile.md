@@ -212,6 +212,24 @@ Everything here is render-only: `src/core` is untouched, so it never changes a r
 - `check:mobile` keeps the eager sound code at most 4 kB gzip (not counting what it loads with
   `import()`) and the percussion layer and the sampler out of the first load.
 
+### Customization items (`src/items/`; plan approved by Amr 5 Dec 2026)
+A bird is a short list of item ids, `{ v: 1, items: { slot: id }, colours: { id: [swatch] } }`,
+never a picture. `src/items` is plain TypeScript with no three, DOM or Supabase imports, so the
+phone and the Edge Functions run the same rules: `npm run build:items` bundles it into
+`supabase/functions/_shared/joud-items.js` (`src/items/items-bundle.test.ts` fails when stale).
+- **Catalogue:** one file per item in `src/items/defs/`, listed once in `catalogue.ts`. Ids are
+  stored in birds and player_items: never rename or reuse one. Slots: feathers, head, eyes, neck,
+  chest, back, feet, trail, victory (empty until dances exist), nameboard. No flap-sound slot.
+- **Colours:** palette indexes into the ten official swatches (`palette.ts`), at most 2 areas,
+  the first `paintable` of them chosen by the player. College swatches: Business blue,
+  Engineering red, Law dark green. The cap reads «دفعة <enrolment year>».
+- **Who wears what:** starter items for everyone (guests too), signed-in items (college badge,
+  cap), the Interlink badge, milestone items once the server stored them as owned, and the crown
+  (admin script). Milestones: first verified run, 20 and 30 obstacles in one Hard run (the 30 is
+  the rare star glasses), 10 risky forks, 100 flowers, 100/500/1,000 impact, 3 play days, top 10.
+- **`validateBird(bird, wearer)`** returns the bird normalised or the first error (`locked` for
+  an item not earned yet). The eyes slot is never empty: Joud keeps a pair of glasses.
+
 ### Practice
 - Same ruleset, a fresh random seed every round.
 - Clearly labelled: a «جولة تدريب» badge during play, «جولة تدريب» as the game-over title, and
