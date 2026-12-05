@@ -1,9 +1,15 @@
 # Joud Bird Mobile
 
 The phone game (`play/`, from PR 2) and the VR pages share one deterministic core in `src/core`. A
-run is fully described by **(ruleset id, mode, seed, flap ticks)**. In step 2 the server will
-replay every submitted run to check it, so a replay must give the identical score in Chrome,
-Safari, Node and Deno (the runtime of Supabase Edge Functions).
+run is fully described by **(ruleset id, mode, seed, flap ticks)**. The server replays every
+submitted ranked run to check it (`docs/server.md`), so a replay must give the identical score in
+Chrome, Safari, Node and Deno (the runtime of Supabase Edge Functions).
+
+**Status (5 Dec 2026):** deployed at `/play/` but not public. The next version is built phase by
+phase from the master plan: Joud v2 and its movement, accounts, customization, the rebuilt
+screens and sound, then the launch features. Nothing launches until every phase is done.
+In `main` now: Joud v2 behind `?model=v2`, accounts behind `VITE_ACCOUNTS=1`, and the sound engine
+with its percussion layer.
 
 ## The phone page (`play/index.html` → `src/mobile/`)
 - **Code:** plain `three` (the same super-three as the VR pages), no `@iwsdk/*`, no WebXR.
@@ -50,7 +56,8 @@ Safari, Node and Deno (the runtime of Supabase Edge Functions).
   in `src/scene/rig-weights.ts`) large on a plain background instead of the game, with buttons
   for wing poses, views and the two shoulder blends. `src/mobile/rig-gate.ts` loads
   `rig-view.ts` as its own lazy chunk and stops the game from starting there. `npm run build &&
-  npm run rig:shots` saves the review screenshots to `docs/screens/rig/`. Not used in the game yet.
+  npm run rig:shots` saves the review screenshots to `docs/screens/rig/`. Superseded by Joud v2
+  (below), which has its own bones; kept only as a reference and never used in the game.
 - **Other flags:** `?mode=`, `?mute=1`, `?model=placeholder`, `?fx=0`. URL tuning (`?g=` etc.) is
   ignored here, because ranked rules only come from the ruleset.
 - **Joud v2 in the game:** `?model=v2` (no debug flag needed) flies `public/models/joud-v2.glb`
@@ -126,11 +133,11 @@ Everything here is render-only: `src/core` is untouched, so it never changes a r
   - **Colour:** faded towards cream, so obstacles stay the most saturated thing on screen, then
     pushed back into the sky's blue (`FAR_RECEDE` 65 % and 5 % darker, `NEAR_RECEDE` 40 %, cream
     counters and green headers 60 %, butter signs and bulbs only 20 % so they stay warm). Blue,
-    because Joud has none; darkening a light colour moves it toward his shaded cream instead.
+    because Joud has none; darkening a light colour moves it toward her shaded cream instead.
   - **Sky** (`game-backdrop.ts`, one mesh): light blue at the top, a lighter blue in the strip
     above the façade, a thin butter band on the roof line (`FACADE_H`), and the warm tone below
     it, behind the façade. A sky that fades to butter is grey cream halfway up, Joud's colour.
-  - **Result** (28 Nov 2026, test 4 in `scripts/model-tests.ts`): Joud loses at most 5 % of his
+  - **Result** (28 Nov 2026, test 4 in `scripts/model-tests.ts`): Joud loses at most 5 % of her
     outline in every pose at every lane height (worst 4.7 %; was 22 % in the sky strip), and the
     weakest 5 % of the box edges are clearer than before in every zone.
   - **Parallax:** the layers move with the obstacles at 0.15× and 0.4× and wrap per tile.
@@ -218,7 +225,7 @@ Everything here is render-only: `src/core` is untouched, so it never changes a r
   no impact points.
 - Never submitted, never logged as ranked, never counted as a best score.
 
-### Guests and students (phase 3; server side in `docs/server.md`)
+### Guests and students (server side in `docs/server.md`)
 Accounts are on only in builds made with `VITE_ACCOUNTS=1` (the sign-up switch). Without it,
 everyone plays as a guest and nobody is invited to sign up.
 - **Guests** play at once, with no account and no network: the page never talks to the server
@@ -248,6 +255,9 @@ obstacle-kind shapes.
 | `vr-1` | `index.html`, `fallback.html` | 1/120 s | 2.8 × 1.6 | gates only, 1 point each (the 17 Nov booth game) |
 | `mobile-1` | `play/` | 1/60 s | 1.0 × 1.8 (portrait) | all kinds below |
 
+- **Planned:** `mobile-2`, a bigger Joud on screen. The bird's size is the collision radius, a
+  game rule, so it needs a new ruleset with retuned gaps and new fixtures, not an edit to
+  `mobile-1`. Before launch is the cheapest moment, since runs are reset then.
 - **Never edit a ruleset in place.** Changing a value means a new id (`mobile-2`), new fixtures
   (`npm run fixtures`), and a note in `docs/decisions.md`. The fixture files store a hash of
   each ruleset's constants, and `determinism.test.ts` fails if they no longer match.

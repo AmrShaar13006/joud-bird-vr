@@ -4,7 +4,7 @@ Ranked phone runs are verified on the server: Supabase (Postgres plus Edge Funct
 issues every ranked round's seed and replays the submitted flaps with the same sim the phones
 run. Practice and the VR pages never talk to it. The plan is in `prompts/06-mobile-step2.md`.
 
-**Accounts (phase 3, from `20261127120000_accounts.sql`):** only students signed up with a YU
+**Accounts (from `20261127120000_accounts.sql`):** only students signed up with a YU
 email and a passcode play ranked rounds. Guests never reach the server. The phone has no
 anonymous sign-in any more (see "Phone side" below); the server refuses an old anonymous
 session a ticket (`needsProfile`). Officer tasks: `docs/accounts-runbook.md`.
@@ -15,8 +15,17 @@ session a ticket (`needsProfile`). Officer tasks: `docs/accounts-runbook.md`.
 | staging | `joud-bird-staging` | `kuamwrkyrkqbklgoprha` | ap-south-1 (Mumbai) |
 | production | `joud-bird` | not created yet | ap-south-1 |
 
+- **Staging serves the live site.** The Vercel production deploy of `play/` points at
+  `joud-bird-staging`, so treat it as live: ask Amr before changing its settings or applying a
+  migration there. The game isn't public yet, and the tables are reset before launch.
+- **Before launch, on whichever project serves players:**
+  - `sim-selftest` is not deployed there (it is active on staging, checked 5 Dec 2026; replays
+    cost CPU).
+  - The smoke test and the staging E2E stop running against it: both make real, if throwaway,
+    accounts and runs.
 - **Production:** blocked by the free plan's limit of 2 active projects per owner. Amr frees a slot
-  (pause, delete or upgrade), then the same migrations and functions are applied there.
+  (pause, delete or upgrade), then the same migrations and functions are applied there and the
+  Vercel values move to it (see Deploying).
 - **Region:** Supabase offers no Middle East region. Mumbai is one of the closest to Riyadh.
 - **Auth settings** (dashboard, per project, done by Amr):
   - **Anonymous sign-ins:** off.
@@ -58,7 +67,7 @@ session a ticket (`needsProfile`). Officer tasks: `docs/accounts-runbook.md`.
 | passcode | no | no | no |
 
 - **Officers** are the people Amr adds to the Supabase organisation by name. Dashboard access is
-  full access, so the list stays short. Phase 7 adds aggregate-only views.
+  full access, so the list stays short. The club dashboard (a later phase) adds aggregate-only views.
 - **Students** (the `authenticated` role, which old anonymous sessions also have):
   - read their own profile, student row, participations, tickets and runs
   - write nothing directly: the profile goes through `save_profile`, the name through `claim_name`
@@ -160,7 +169,7 @@ the browser and the server check the same thing.
 - The leaderboard showed «وردة 97»; `get_my_best` and `get_impact_total` were correct.
 - Both functions answer 401 without a player token and 405 to GET.
 
-## Phone side (`play/`, PR 7; accounts in phase 3)
+## Phone side (`play/`, PR 7; accounts from PR #16)
 - **`src/mobile/net.ts`** is the only file that talks to the server.
   - It holds supabase-js 2.119.2 and loads lazily: on page load only when a session is stored on
     the phone, otherwise when a guest opens the leaderboard, sign-up or sign-in.
@@ -231,8 +240,8 @@ the browser and the server check the same thing.
      production project (check they no longer point at staging)
 - Sign-up stays off in production until Student Affairs approves the data collection: leave
   `VITE_ACCOUNTS` unset there until then, and set it to `1` to open sign-up.
-- **Smoke test (staging only):** `scripts/admin/smoke-accounts.mjs` (usage in its header) makes one
-  throwaway account, walks it through sign-up, profile, name, a ranked run and the board, then
+- **Smoke test (staging only, and only until launch):** `scripts/admin/smoke-accounts.mjs`
+  (usage in its header) makes one throwaway account, walks it through sign-up, profile, name, a ranked run and the board, then
   deletes it. Its first two checks fail while open sign-ups or anonymous sign-ins are still on.
   Each run leaves one valid score-0 run with no user, which the board skips. Never run it against
   production, where it would make a real account.
