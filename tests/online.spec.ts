@@ -76,15 +76,15 @@ test('a student signs up, the server verifies a ranked round, and the account is
     console.log(`signed up ${email} as «${(await page.locator('#name-btn').textContent()) ?? name}»`);
 
     // 2. Ranked rounds by the autopilot, verified by the server.
-    const runs: { score: number }[] = [];
-    const verdicts: { valid: boolean; score?: number; reason?: string }[] = [];
+    const runs: { score: number; endTick: number }[] = [];
+    const verdicts: { valid: boolean; score?: number; endTick?: number; reason?: string }[] = [];
     page.on('console', async (msg) => {
       const text = msg.text();
       if (text.startsWith('[joud] ranked run')) {
         const args = await Promise.all(msg.args().map((a) => a.jsonValue().catch(() => null)));
-        runs.push(args[2] as { score: number });
+        runs.push(args[2] as { score: number; endTick: number });
       } else if (text.startsWith('[joud] verdict')) {
-        verdicts.push((await msg.args()[1].jsonValue()) as { valid: boolean; score?: number });
+        verdicts.push((await msg.args()[1].jsonValue()) as { valid: boolean; score?: number; endTick?: number });
       }
     });
     // Normal mode: the autopilot usually scores 10–60 and dies within half a minute. The first
@@ -95,10 +95,16 @@ test('a student signs up, the server verifies a ranked round, and the account is
       .poll(() => verdicts.some((v) => !v.valid || (v.score ?? 0) > 0), { timeout: 160_000 })
       .toBe(true);
     expect(verdicts.length).toBeGreaterThan(0);
-    verdicts.forEach((v, i) => {
-      expect(v.valid, `round ${i + 1} rejected: ${v.reason}`).toBe(true);
-      expect(v.score, `round ${i + 1}: server vs phone`).toBe(runs[i].score);
-    });
+    // Match each verdict to its round by end tick, not by order: the phone logs no verdict for a
+    // round when the autopilot has already started the next one (main.ts), so the lists can skip.
+    const unmatched = [...runs];
+    for (const v of verdicts) {
+      expect(v.valid, `round ending at tick ${v.endTick} rejected: ${v.reason}`).toBe(true);
+      const at = unmatched.findIndex((r) => r.endTick === v.endTick);
+      expect(at, `a phone round ending at tick ${v.endTick}`).toBeGreaterThanOrEqual(0);
+      const [run] = unmatched.splice(at, 1);
+      expect(v.score, `round ending at tick ${v.endTick}: server vs phone`).toBe(run.score);
+    }
 
     // 3. Delete the account from the account screen: back to a guest, with no session stored.
     await page.goto('play/?debug=1');
