@@ -1,5 +1,9 @@
 # Testing
 
+> **Historical (VR booth game, 17–18 Nov 2026, finished at `v1.0.0`).** Kept as the record of
+> how the VR game was built and tested. The phone game's docs are `docs/mobile.md` and
+> `docs/server.md`; its plan is the master plan in Amr's Claude project.
+
 ## Five tiers (only D needs the Quest)
 | Tier | What it proves | Who |
 |---|---|---|

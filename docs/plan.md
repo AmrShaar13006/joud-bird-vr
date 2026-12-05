@@ -1,5 +1,9 @@
 # Plan — re-baselined Sat 14 Nov 2026, 20:40 (Riyadh); order updated Sat 23:00
 
+> **Historical (VR booth game, 17–18 Nov 2026, finished at `v1.0.0`).** Kept as the record of
+> how the VR game was built and tested. The phone game's docs are `docs/mobile.md` and
+> `docs/server.md`; its plan is the master plan in Amr's Claude project.
+
 The repo starts tonight, so the Saturday-morning MVP slot from Addendum A is gone. The headset
 session on Sunday and the Tuesday go-live do not move. Priority: playable on Quest > character >
 polish.

@@ -1,6 +1,7 @@
 {
   "name": "Joud Bird",
   "status": "LOCKED 14 Nov 2026",
+  "status_note": "The 14 Nov lock is the record for v1 (public/models/joud.glb), which is never edited. Changes agreed since then are under \"v2\" at the end and in docs/decisions.md (rows 20-22); CLAUDE.md (Joud's look) says what may change.",
   "source": "JOUD 26 PRINT FILE (TONE, Joud Campaign 2026) and the Talaatna reel",
   "decisions": {
     "character": "One bird with two outfits. The game uses the round outfit (glasses + flowered vest).",
@@ -123,6 +124,44 @@
     "legs_hint": "Two thin black cylinders from under the body (y ~-0.65, x ~+-0.15), trailing backwards and down, with three short toes each.",
     "missing_vs_brief": [
       "tail (not generated; optional, invisible at game distance)"
+    ]
+  },
+  "v2": {
+    "status": "Merged 29 Nov 2026 (PR #12). Flies in the phone game with ?model=v2; the default bird is still v1. The VR pages keep v1.",
+    "file": "public/models/joud-v2.glb",
+    "built_by": "tools/blender/build_joud.py (Blender 5.3, by script; the same bytes on every build), clip numbers in tools/blender/joud_clips.py. Not Meshy.",
+    "sources": "the same palette and references as v1, plus docs/references/joud_ref_emblem.png, joud_ref_round_box.png and joud_ref_palette.png",
+    "size_kb": 426,
+    "triangles": 7788,
+    "draw_calls": 1,
+    "materials": 1,
+    "changes_from_v1": {
+      "logo_on_model": true,
+      "logo_note": "The Joud emblem on the chest, as in the official round-outfit art (Amr asked for it, 27 Nov). v1 stays without it.",
+      "parts": "separate body, head, wings, legs, eyes and glasses in one skinned mesh; glasses and legs are part of the model, not built in code",
+      "wings": "rolled 65 degrees so the green edge leads, folded at rest, 10 % shorter than the poster's so they tuck at the sides; 5 long cream primaries with a peach band and 7 scallops, no peach fan",
+      "bones": "root, body, head, eye control, glasses, two per leg, shoulder/mid/tip/fan per wing",
+      "sockets": ["head_top", "eyes", "neck", "chest", "back", "feet"],
+      "clips": ["idle", "flap", "glide", "fall", "crash"],
+      "clip_rules": "24 fps; no clip keys the root bone (the game moves and tilts it); fast taps restart flap and play it up to 1.6x (src/mobile/joud-clips.ts)"
+    },
+    "in_game": {
+      "scale": 1.0,
+      "turn_deg": -45,
+      "presentation_tilt_deg": 14,
+      "glide": "arc: 20 deg at the shoulder, -9 deg at mid and tip, 8 deg forward twist",
+      "hitbox": "unchanged: the ruleset's birdRadius"
+    },
+    "not_approved": [
+      "the toon look and outline (needs Amr's OK)"
+    ],
+    "awaiting_joud": [
+      "changes to the bird in writing",
+      "plain vest back with the collar going round",
+      "small three-feather tail",
+      "armhole trim as a ring round the wing root",
+      "folded wing length and hang",
+      "lens tint painted on the face"
     ]
   }
 }

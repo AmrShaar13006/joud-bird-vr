@@ -1,4 +1,4 @@
-# Joud brand sheet for Joud Bird VR
+# Joud brand sheet for Joud Bird
 
 Source: "JOUD CAMPAIGN 2026" print file by TONE design studio (local copy:
 `docs/brand/JOUD_26_PRINT_FILE.pdf`, page images in `docs/brand/pages/`, never committed).
@@ -85,7 +85,8 @@ replaced for UI work by the official palette above):
 | Peach (sticker background) | #F8B898 |
 | Brick red (vase, details) | #981808 |
 
-Use backgrounds of yellow, green or red-orange with cream/white text; never grey UI chrome.
+For the VR game (14 Nov): backgrounds of yellow, green or red-orange with cream/white text; never
+grey UI chrome. For phone UI, the official palette's text pairs above replace this line.
 
 ## Typography
 | Role | Typeface | Notes |
@@ -96,6 +97,8 @@ Use backgrounds of yellow, green or red-orange with cream/white text; never grey
 
 The PDF only embeds tiny subsets (DG Mataryah ≈ 8 KB, a dozen glyphs, no Arabic shaping tables),
 so the licensed font files must come from DSC's licence (see `docs/brand/fonts/README.md`).
+The phone screens use Lalezar (display) and Baloo Bhaijaan 2 (text) instead, as drawn in the
+approved designs (see UI design rules below).
 
 ## Visual motifs
 - Hand-painted gouache florals: big red, pink and blue flowers with orange centres, dark green
@@ -105,10 +108,28 @@ so the licensed font files must come from DSC's licence (see `docs/brand/fonts/R
 - Cafés: cups and cup sleeves with the bird peeking over the rim.
 - The bird appears whole and friendly; silhouettes and peeking poses are used on posters.
 
-## Game application
+## Game application (VR, 14 Nov; the phone follows the UI design rules below)
 - Obstacles: stacked campaign boxes in yellow / green / red-orange, with painted-flower faces.
 - World: butter-yellow or soft blue sky, a ground strip of painted flowers and leaves.
 - Score effects: petals and four-point sparkles in the campaign colours.
 - Panels: solid colour blocks (green or red-orange) with cream DG Mataryah headlines; the
   bird peeking from a panel corner.
 - Keep text Arabic-first, right-aligned, large.
+
+## UI design rules (phone screens; brand board approved 29 Nov, batch 1 approved 5 Dec 2026)
+The screens are drawn first on a Design canvas in Amr's Claude project, approved, then built.
+- **Sources:** `JOUD_BRANDING_2026.ai` is the source of truth (local only, never committed).
+  Colours only from its page-9 palette, with the text pairs above. Taglines only from the print
+  file's pages 4–6.
+- **Type:** Lalezar for display, Baloo Bhaijaan 2 for text, Latin digits, kashida only in display
+  lines.
+- **Style:** flat colour fields, sticker tiles with a keyline and a flat brown offset shadow. No
+  gradients, glass, glow or grey.
+- **Flowers:** never a cut-off or lone flower head. A flower appears only as a whole illustration
+  in a sticker tile, in a slot kept for it, never over text, buttons or the game scene, and at
+  most one tile per screen. The keyline is dark green on cream grounds and cream on dark ones.
+  Home, ready and results (screens over the game) have no flowers.
+- **Joud** (as drawn in the approved batch): never two Jouds on one screen. The 3D Joud on home,
+  ready and results; drawn Joud only on flat screens. Gouache crops never cover Joud's face or glasses.
+- **Words:** public nicknames match their grammatical gender. DSC credit only on home and
+  account. Club contact: dc-team@yu.edu.sa.
