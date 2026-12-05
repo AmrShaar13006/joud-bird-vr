@@ -27,6 +27,11 @@ function invalid(reason: string): RunResult {
   };
 }
 
+/** Adds the counts earned items need (customization, PR 2). The game's own results stay as they are. */
+function withCounts(game: Game, r: RunResult): RunResult {
+  return { ...r, passed: game.field.passed, riskyForks: game.field.forkRisky };
+}
+
 /** Reason code if the log is malformed, else null. Never throws. */
 export function validateLog(log: unknown): string | null {
   if (!log || typeof log !== 'object') return 'badLog';
@@ -74,8 +79,8 @@ export function replay(log: RunLog, opts: ReplayOptions = {}): RunResult {
     game.handle('flap'); // tick 0
     let i = 1;
     while (game.state === 'playing') {
-      if (game.tick >= log.endTick) return game.result('logEnd');
-      if (game.tick >= cap) return game.result('maxTicks');
+      if (game.tick >= log.endTick) return withCounts(game, game.result('logEnd'));
+      if (game.tick >= cap) return withCounts(game, game.result('maxTicks'));
       game.step(h);
       if (game.state !== 'playing') break;
       if (i < flaps.length && flaps[i] === game.tick) {
@@ -83,7 +88,7 @@ export function replay(log: RunLog, opts: ReplayOptions = {}): RunResult {
         i++;
       }
     }
-    return game.lastResult ?? invalid('internal');
+    return game.lastResult ? withCounts(game, game.lastResult) : invalid('internal');
   } catch {
     return invalid('internal');
   }

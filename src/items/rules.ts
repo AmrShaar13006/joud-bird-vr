@@ -9,7 +9,7 @@ import { SLOTS } from './types';
 /** Joud's own glasses: the eyes slot is never empty, so Joud always has a pair. */
 export const DEFAULT_EYES = 'glasses_round';
 
-/** Joud as he is: his own glasses, nothing else. */
+/** Joud as she is: her own glasses, nothing else. */
 export function defaultBird(): Bird {
   return { v: 1, items: { eyes: DEFAULT_EYES }, colours: {} };
 }

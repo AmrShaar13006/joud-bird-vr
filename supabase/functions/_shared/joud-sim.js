@@ -913,6 +913,9 @@ function invalid(reason) {
     checkpoints: []
   };
 }
+function withCounts(game, r) {
+  return { ...r, passed: game.field.passed, riskyForks: game.field.forkRisky };
+}
 function validateLog(log) {
   if (!log || typeof log !== "object") return "badLog";
   const l = log;
@@ -951,8 +954,8 @@ function replay(log, opts = {}) {
     game.handle("flap");
     let i = 1;
     while (game.state === "playing") {
-      if (game.tick >= log.endTick) return game.result("logEnd");
-      if (game.tick >= cap) return game.result("maxTicks");
+      if (game.tick >= log.endTick) return withCounts(game, game.result("logEnd"));
+      if (game.tick >= cap) return withCounts(game, game.result("maxTicks"));
       game.step(h);
       if (game.state !== "playing") break;
       if (i < flaps.length && flaps[i] === game.tick) {
@@ -960,7 +963,7 @@ function replay(log, opts = {}) {
         i++;
       }
     }
-    return game.lastResult ?? invalid("internal");
+    return game.lastResult ? withCounts(game, game.lastResult) : invalid("internal");
   } catch {
     return invalid("internal");
   }

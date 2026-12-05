@@ -6,6 +6,8 @@
 
 // @ts-ignore: plain JS bundle generated from src/core (npm run build:sim).
 import { getRuleset, replay, validateLog } from './joud-sim.js';
+// @ts-ignore: plain JS bundle generated from src/items (npm run build:items).
+import { earnedBy } from './joud-items.js';
 import { type Db, MAX_FLAPS, type Reply, type RunRow, type StoredRun, WALL_CLOCK_SLACK_MS } from './types.ts';
 
 /** What replay() returns (src/core/run.ts RunResult). */
@@ -19,6 +21,8 @@ interface Replayed {
   endTick: number;
   endReason: string;
   hash: string;
+  passed?: number;
+  riskyForks?: number;
 }
 
 interface SubmitBody {
@@ -155,7 +159,10 @@ export async function submitRun(db: Db, userId: string, rawBody: unknown, nowMs:
     impact: result.impact,
     endReason: result.endReason,
     hash: result.hash,
+    passed: result.passed ?? null,
+    riskyForks: result.riskyForks ?? null,
   });
+  const newItems = stored.valid ? await awardItems(db, userId, ticket.ruleset_id, stored.runId) : [];
   const scoreMismatch = body.clientScore !== null && body.clientScore !== result.score;
   return resultReply(
     { runId: stored.runId, valid: stored.valid, reason: stored.reason },
@@ -168,7 +175,23 @@ export async function submitRun(db: Db, userId: string, rawBody: unknown, nowMs:
           endTick: result.endTick,
           endReason: result.endReason,
           ...(scoreMismatch ? { scoreMismatch: true } : {}),
+          ...(newItems.length > 0 ? { newItems } : {}),
         }
       : {},
   );
+}
+
+/**
+ * Items this verified run earned, checked against all the player's verified runs (src/items
+ * milestones). A failure here never costs the run: the next verified run awards them again.
+ */
+async function awardItems(db: Db, userId: string, rulesetId: string, runId: number): Promise<string[]> {
+  try {
+    const stats = await db.playerStats(userId, rulesetId);
+    const earned = earnedBy(stats) as string[];
+    return earned.length > 0 ? await db.grantItems(userId, earned, runId) : [];
+  } catch (e) {
+    console.error('awardItems', e);
+    return [];
+  }
 }

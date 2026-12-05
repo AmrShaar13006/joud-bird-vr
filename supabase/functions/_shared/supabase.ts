@@ -3,7 +3,7 @@
 
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.2';
 import type { Accounts } from './accounts.ts';
-import type { Db, IssueResult, Reply, RunRow, StoredRun, Ticket } from './types.ts';
+import type { BirdDb, Db, IssueResult, PlayerStats, Reply, RunRow, StoredRun, Ticket, Wearing } from './types.ts';
 import { MAX_BODY_BYTES } from './types.ts';
 
 export const cors = {
@@ -96,9 +96,37 @@ export function supabaseDb(admin: SupabaseClient): Db {
         p_end_reason: r.endReason,
         p_hash: r.hash,
         p_client_score: r.clientScore,
+        p_passed: r.passed ?? null,
+        p_risky_forks: r.riskyForks ?? null,
       });
       if (error) throw error;
       return data as { runId: number; valid: boolean; reason: string | null };
+    },
+    async playerStats(userId, rulesetId) {
+      const { data, error } = await admin.rpc('player_stats', { p_user: userId, p_ruleset: rulesetId });
+      if (error) throw error;
+      return data as PlayerStats;
+    },
+    async grantItems(userId, itemIds, runId) {
+      const { data, error } = await admin.rpc('grant_items', { p_user: userId, p_items: itemIds, p_run: runId });
+      if (error) throw error;
+      return (data ?? []) as string[];
+    },
+  };
+}
+
+/** Birds over the SQL functions (service key). */
+export function supabaseBirds(admin: SupabaseClient): BirdDb {
+  return {
+    async birdWearer(userId) {
+      const { data, error } = await admin.rpc('bird_wearer', { p_user: userId });
+      if (error) throw error;
+      return (data ?? null) as Wearing | null;
+    },
+    async saveBird(userId, bird) {
+      const { data, error } = await admin.rpc('save_bird', { p_user: userId, p_bird: bird });
+      if (error) throw error;
+      return data === true;
     },
   };
 }
@@ -157,6 +185,11 @@ async function handleRequest(
 /** issue-run and submit-run: a signed-in player and the runs database. */
 export function serve(req: Request, handle: (db: Db, userId: string, body: unknown) => Promise<Reply>): Promise<Response> {
   return handleRequest(req, true, (admin, user, body) => handle(supabaseDb(admin), user!, body));
+}
+
+/** save-bird: a signed-in player and the birds database. */
+export function serveBirds(req: Request, handle: (db: BirdDb, userId: string, body: unknown) => Promise<Reply>): Promise<Response> {
+  return handleRequest(req, true, (admin, user, body) => handle(supabaseBirds(admin), user!, body));
 }
 
 /** sign-up (no player yet) and delete-account (the signed-in player). */

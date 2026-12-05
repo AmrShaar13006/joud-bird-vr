@@ -141,7 +141,7 @@ describe('milestones', () => {
 });
 
 describe('validateBird', () => {
-  it('accepts Joud as he is', () => {
+  it('accepts Joud as she is', () => {
     expect(validateBird(defaultBird(), GUEST)).toEqual({ ok: true, bird: defaultBird() });
   });
 
