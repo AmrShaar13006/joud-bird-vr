@@ -565,9 +565,12 @@ const renderer = new WebGLRenderer({
   antialias: startTier.antialias,
   powerPreference: 'high-performance',
 });
-// ?model=v2: Joud v2 and its clips (joud-v2-bird.ts, its own lazy chunk) instead of v1. The core
-// reads ?model= as joud (anything but "placeholder"), so the sim and the hitbox stay the same.
-const modelV2 = new URLSearchParams(window.location.search).get('model') === 'v2';
+// Which bird flies (Amr, 5 Dec 2026): Joud v2 and its clips (joud-v2-bird.ts, its own lazy chunk)
+// by default, on every tier, since items attach to v2's sockets. ?model=v1 flies the old joud.glb
+// (tier-gated as before) and ?model=placeholder the code-built bird. The core reads ?model= as
+// joud (anything but "placeholder"), so the sim and the hitbox are the same for all three.
+const modelV2 =
+  url.flags.model === 'joud' && new URLSearchParams(window.location.search).get('model') !== 'v1';
 const view = new MobileView(game.cfg, {
   // with v2, the code-built placeholder flies until v2 has loaded
   model: !modelV2 && url.flags.model === 'joud' && startTier.birdGlb,
