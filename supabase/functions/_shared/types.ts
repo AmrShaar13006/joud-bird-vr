@@ -58,6 +58,9 @@ export interface RunRow {
   endReason: string | null;
   hash: string | null;
   clientScore: number | null;
+  /** From the replay (earned items); null on rejected runs. */
+  passed?: number | null;
+  riskyForks?: number | null;
 }
 
 /** Everything the handlers need from the database (Supabase in production, a fake in tests). */
@@ -67,6 +70,37 @@ export interface Db {
   findRunByTicket(ticketId: string): Promise<StoredRun | null>;
   /** Consumes the ticket (if any) and stores the run in one transaction. */
   recordRun(row: RunRow): Promise<{ runId: number; valid: boolean; reason: string | null }>;
+  /** Totals from the player's verified runs (public.player_stats; src/items PlayerStats). */
+  playerStats(userId: string, rulesetId: string): Promise<PlayerStats>;
+  /** Stores items not owned yet; returns the new ones (public.grant_items). */
+  grantItems(userId: string, itemIds: string[], runId: number | null): Promise<string[]>;
+}
+
+/** src/items/types.ts PlayerStats, repeated here because tests run without npm. */
+export interface PlayerStats {
+  verifiedRuns: number;
+  hardBestPassed: number;
+  riskyForks: number;
+  flowers: number;
+  impact: number;
+  playDays: number;
+  bestRank: number;
+}
+
+/** What decides which items a student may wear (public.bird_wearer). */
+export interface Wearing {
+  owned: string[];
+  interlink: boolean;
+  /** A claimed public name: the bird is stored on that profile row. */
+  hasName: boolean;
+}
+
+/** The save-bird function's database. */
+export interface BirdDb {
+  /** Null when the user is not a student. */
+  birdWearer(userId: string): Promise<Wearing | null>;
+  /** False when there is no profile row (no name yet). */
+  saveBird(userId: string, bird: unknown): Promise<boolean>;
 }
 
 /** What a handler answers: an HTTP status and a JSON body. */

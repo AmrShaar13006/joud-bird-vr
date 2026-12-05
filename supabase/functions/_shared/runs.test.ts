@@ -5,7 +5,7 @@
 import { deepStrictEqual as assertEquals, ok as assert } from 'node:assert/strict';
 import { issueRun } from './issue.ts';
 import { submitRun } from './submit.ts';
-import { type Db, type IssueResult, type RunRow, type StoredRun, type Ticket, TICKET_TTL_S } from './types.ts';
+import { type Db, type IssueResult, type PlayerStats, type RunRow, type StoredRun, type Ticket, TICKET_TTL_S } from './types.ts';
 
 const fixtures = JSON.parse(await Deno.readTextFile(new URL('./fixtures/mobile-1.json', import.meta.url)));
 const ME = '11111111-1111-1111-1111-111111111111';
@@ -75,6 +75,32 @@ class FakeDb implements Db {
     const id = this.runs.length + 1;
     this.runs.push({ ...row, ticketId, valid, reason, id });
     return Promise.resolve({ runId: id, valid, reason });
+  }
+
+  /** Owned items per player, and the board rank public.ranked_best would give. */
+  owned = new Map<string, Set<string>>();
+  bestRank = 0;
+  failStats = false;
+  playerStats(userId: string): Promise<PlayerStats> {
+    if (this.failStats) return Promise.reject(new Error('db down'));
+    const mine = this.runs.filter((r) => r.userId === userId && r.valid);
+    const sum = (f: (r: (typeof mine)[number]) => number) => mine.reduce((a, r) => a + f(r), 0);
+    return Promise.resolve({
+      verifiedRuns: mine.length,
+      hardBestPassed: Math.max(0, ...mine.filter((r) => r.mode === 'hard').map((r) => r.passed ?? 0)),
+      riskyForks: sum((r) => r.riskyForks ?? 0),
+      flowers: sum((r) => r.flowers),
+      impact: sum((r) => r.impact),
+      playDays: mine.length > 0 ? 1 : 0,
+      bestRank: this.bestRank,
+    });
+  }
+  grantItems(userId: string, itemIds: string[]): Promise<string[]> {
+    const have = this.owned.get(userId) ?? new Set<string>();
+    this.owned.set(userId, have);
+    const added = itemIds.filter((i) => !have.has(i)).sort();
+    for (const i of added) have.add(i);
+    return Promise.resolve(added);
   }
 }
 
@@ -231,4 +257,58 @@ Deno.test('submit-run: malformed bodies are 400 and store nothing', async () => 
     assertEquals((await submitRun(db, ME, body, T0)).status, 400);
   }
   assertEquals(db.runs.length, 0);
+});
+
+// ---------- earned items (customization, PR 2) ----------
+
+/** The playable fixture with the most of something, submitted on a fresh ticket. */
+async function submitFixture(db: FakeDb, run: { log: { mode: string; seed: number; flaps: number[]; endTick: number } }) {
+  const t = db.addTicket({ seed: run.log.seed, mode: run.log.mode }, playMs(run.log.endTick) + 1000);
+  return await submitRun(db, ME, { ticketId: t.id, flaps: run.log.flaps, endTick: run.log.endTick, clientScore: null }, T0);
+}
+
+Deno.test('submit-run: stores the replay counts and awards the first-run lanyard once', async () => {
+  const db = new FakeDb();
+  const first = await submitFixture(db, playable[0]);
+  assertEquals(first.body.valid, true);
+  assert((first.body.newItems as string[]).includes('dsc_lanyard'));
+  const stored = db.runs[0];
+  assert(typeof stored.passed === 'number' && typeof stored.riskyForks === 'number');
+  const again = await submitFixture(db, playable[1]);
+  assertEquals(again.body.valid, true);
+  assert(!((again.body.newItems as string[] | undefined) ?? []).includes('dsc_lanyard'));
+});
+
+Deno.test('submit-run: risky forks and flowers add up across runs to earn items', async () => {
+  const db = new FakeDb();
+  const risky = playable.find((r: { name: string }) => r.name === 'easy-bot-risky-2');
+  assert(risky, 'fixture easy-bot-risky-2');
+  const r = await submitFixture(db, risky);
+  assertEquals(r.body.valid, true);
+  assertEquals(db.runs[0].riskyForks, 21);
+  const items = r.body.newItems as string[];
+  for (const id of ['dsc_lanyard', 'jetpack', 'medal_bronze']) assert(items.includes(id), id);
+  assert(!items.includes('glasses_star'), 'no Hard milestone from an Easy run');
+});
+
+Deno.test('submit-run: a top-10 rank earns the cape; an invalid run earns nothing', async () => {
+  const db = new FakeDb();
+  db.bestRank = 7;
+  const ok = await submitFixture(db, playable[0]);
+  assert((ok.body.newItems as string[]).includes('finalist_cape'));
+  const fresh = new FakeDb();
+  const t = fresh.addTicket({ seed: 1, mode: 'easy' });
+  const bad = await submitRun(fresh, ME, { ticketId: t.id, flaps: [0], endTick: 999999, clientScore: null }, T0);
+  assertEquals(bad.body.valid, false);
+  assertEquals(bad.body.newItems, undefined);
+  assertEquals(fresh.owned.size, 0);
+});
+
+Deno.test('submit-run: an item lookup failure never costs the run', async () => {
+  const db = new FakeDb();
+  db.failStats = true;
+  const r = await submitFixture(db, playable[0]);
+  assertEquals(r.status, 200);
+  assertEquals(r.body.valid, true);
+  assertEquals(r.body.newItems, undefined);
 });

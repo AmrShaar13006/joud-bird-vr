@@ -33,4 +33,10 @@ export interface RunResult {
   hash: string;
   /** State hash every CHECKPOINT_TICKS ticks, to locate a divergence. */
   checkpoints: string[];
+  /**
+   * Set by replay() only (the server's check), for earned items: obstacles passed and fork
+   * gaps taken on the risky side. Not in the state hash, so fixtures and the game are unchanged.
+   */
+  passed?: number;
+  riskyForks?: number;
 }

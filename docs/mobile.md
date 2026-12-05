@@ -8,8 +8,9 @@ Chrome, Safari, Node and Deno (the runtime of Supabase Edge Functions).
 **Status (5 Dec 2026):** deployed at `/play/` but not public. The next version is built phase by
 phase from the master plan: Joud v2 and its movement, accounts, customization, the rebuilt
 screens and sound, then the launch features. Nothing launches until every phase is done.
-In `main` now: Joud v2 behind `?model=v2`, accounts behind `VITE_ACCOUNTS=1`, and the sound engine
-with its percussion layer.
+In `main` now: Joud v2 as the default bird (`?model=v1` for v1), accounts behind `VITE_ACCOUNTS=1`,
+the sound engine with its percussion layer, and the item catalogue with its server side (items
+are earned and saved, not drawn yet).
 
 ## The phone page (`play/index.html` → `src/mobile/`)
 - **Code:** plain `three` (the same super-three as the VR pages), no `@iwsdk/*`, no WebXR.

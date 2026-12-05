@@ -120,7 +120,10 @@ Full details: `docs/mobile.md` (page) and `docs/server.md` (server).
   - Never edit a ruleset in place: new id plus `npm run fixtures`.
 - **Accounts** show only in builds made with `VITE_ACCOUNTS=1`. Leave it unset on the live site
   until Student Affairs approves the data collection and the production project exists.
-- **Joud v2** flies in the game with `?model=v2`; the default bird is still v1 (`joud.glb`).
+- **Joud v2** (`joud-v2.glb`) is the default bird since PR #19; `?model=v1` brings back v1.
+- **Items** (`src/items`): one catalogue for the phone and the server. `npm run build:items`
+  bundles it into `supabase/functions/_shared/joud-items.js` after any change (a test fails when
+  it is stale).
 - **Sound** (`src/mobile/sound/`): synthesised Web Audio, no files, no instruments (Joud's rule).
   The VR pages keep `src/scene/audio.ts`.
 - **Phone tools:** `npm run check:mobile` (after a build: no IWSDK in `play/`, first-load size),
