@@ -103,8 +103,10 @@ for (const f of [...play.seen, ...new Set([...firstCss, ...lazyCss])]) {
 const kb = (n) => `${(n / 1024).toFixed(1)} kB`;
 console.log('play/ loads:');
 for (const [f, raw, gz, note] of rows) console.log(`  ${f.padEnd(44)} ${kb(raw).padStart(10)}  gzip ${kb(gz).padStart(9)} ${note}`);
-const glb = existsSync(resolve(DIST, 'models/joud.glb')) ? readFileSync(resolve(DIST, 'models/joud.glb')).length : 0;
-console.log(`  JS + CSS total: ${kb(rawTotal)}, gzip ${kb(gzTotal)} (first load ${kb(gzFirst)}; + models/joud.glb ${kb(glb)}, binary)`);
+// The bird's model, fetched after the page starts: joud-v2.glb by default, joud.glb only on ?model=v1.
+const glbSize = (f) => (existsSync(resolve(DIST, f)) ? readFileSync(resolve(DIST, f)).length : 0);
+const glb = glbSize('models/joud-v2.glb');
+console.log(`  JS + CSS total: ${kb(rawTotal)}, gzip ${kb(gzTotal)} (first load ${kb(gzFirst)}; + models/joud-v2.glb ${kb(glb)}, binary; joud.glb ${kb(glbSize('models/joud.glb'))} only on ?model=v1)`);
 console.log(`  ${play.modules.size} source modules in the play/ graph`);
 console.log(`  sound, first load: ${soundFirst.map((m) => m.split('/').pop()).join(', ')} = gzip ${kb(soundGz)} (minified alone)`);
 for (const f of soundLazyChunks) {

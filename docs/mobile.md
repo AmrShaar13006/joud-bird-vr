@@ -53,10 +53,12 @@ Safari, Node and Deno (the runtime of Supabase Edge Functions).
   npm run rig:shots` saves the review screenshots to `docs/screens/rig/`. Not used in the game yet.
 - **Other flags:** `?mode=`, `?mute=1`, `?model=placeholder`, `?fx=0`. URL tuning (`?g=` etc.) is
   ignored here, because ranked rules only come from the ruleset.
-- **Joud v2 in the game:** `?model=v2` (no debug flag needed) flies `public/models/joud-v2.glb`
-  instead of v1; the default stays v1. `src/mobile/joud-v2-bird.ts` and `joud-clips.ts` are lazy
-  chunks that load only with the switch (about 2 kB gzip, plus the 426 KB GLB in place of v1's
-  359 KB one), and the code-built placeholder flies until the GLB is in. It loads on every tier.
+- **Joud v2 in the game:** the default bird since 5 Dec 2026 (Amr), flying
+  `public/models/joud-v2.glb`, because customization items attach to v2's sockets. `?model=v1`
+  flies the old `joud.glb` (tier-gated, as before) and `?model=placeholder` the code-built bird;
+  `?model=v2` still works. `src/mobile/joud-v2-bird.ts` and `joud-clips.ts` are lazy chunks
+  (about 2 kB gzip, plus the 426 KB GLB in place of v1's 359 KB one), and the code-built
+  placeholder flies until the GLB is in. It loads on every tier.
   The clips follow the game as the viewer's tap demo plays them: `idle` on the home and ready
   screens, `flap` on each flap, `glide` when it ends, `fall` once the bird sinks faster than 65 %
   of `maxFall`, `crash` on a hit or game over; pausing holds the pose. Turned −45° and leaning
